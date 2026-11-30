@@ -1,0 +1,10 @@
+{
+  "hook_event_name": "PreToolUse",
+  "session_id": "devin-sess-fixture-001",
+  "prompt_id": "prompt-fixture-1",
+  "tool_name": "exec",
+  "tool_input": {
+    "command": "ls -la",
+    "shell_id": "main"
+  }
+}

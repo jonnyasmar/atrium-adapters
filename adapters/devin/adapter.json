@@ -1,0 +1,121 @@
+{
+  "sdkVersion": 2,
+  "name": "devin",
+  "displayName": "Devin",
+  "description": "Cognition's Devin CLI coding agent (local + cloud ACP)",
+  "accent": "#22c55e",
+  "binary": "devin",
+  "version": "0.1.1",
+  "updateCommand": [
+    "devin",
+    "update"
+  ],
+  "icon": "icon.svg",
+  "skillInstallPath": "~/.config/devin/skills/atrium/SKILL.md",
+  "skillsDir": "~/.config/devin/skills",
+  "binaryDiscovery": {
+    "commands": [
+      "devin"
+    ],
+    "wellKnownPaths": [
+      "~/.local/bin/devin",
+      "/opt/homebrew/bin/devin",
+      "/usr/local/bin/devin",
+      "~/AppData/Local/devin/bin/devin.exe"
+    ]
+  },
+  "install": {
+    "macos": {
+      "cmd": "curl -fsSL https://cli.devin.ai/install.sh | bash",
+      "postInstallAuth": true
+    },
+    "linux": {
+      "cmd": "curl -fsSL https://cli.devin.ai/install.sh | bash",
+      "postInstallAuth": true
+    },
+    "windows": {
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm https://static.devin.ai/cli/setup.ps1 | iex\"",
+      "postInstallAuth": true
+    }
+  },
+  "hooks": {
+    "session-start": "atrium://hooks/devin/session-start",
+    "session-end": "atrium://hooks/devin/session-end",
+    "pre-tool-use": "atrium://hooks/devin/pre-tool-use",
+    "post-tool-use": "atrium://hooks/devin/post-tool-use",
+    "user-prompt-submit": "atrium://hooks/devin/user-prompt-submit",
+    "stop": "atrium://hooks/devin/stop",
+    "permission-request": "atrium://hooks/devin/permission-request",
+    "post-compact": "atrium://hooks/devin/post-compact"
+  },
+  "methods": {
+    "build_launch_command": {
+      "script": "build_launch_command.sh"
+    },
+    "build_resume_command": {
+      "script": "build_resume_command.sh"
+    },
+    "list_recent_sessions": {
+      "script": "list_recent_sessions.sh"
+    },
+    "check_update": {
+      "script": "check_update.sh"
+    },
+    "hooks": {
+      "script": "hooks.sh"
+    },
+    "launcher_options": {
+      "static": "launcher_options.json"
+    }
+  },
+  "hookEnvelopes": {
+    "sessionStartManifest": {
+      "kind": "hookSpecificOutput",
+      "hookEventName": "SessionStart"
+    },
+    "userPromptSubmit": {
+      "kind": "hookSpecificOutput",
+      "hookEventName": "UserPromptSubmit",
+      "includeSystemMessage": false
+    },
+    "preToolUse": {
+      "kind": "none"
+    },
+    "postToolUse": {
+      "kind": "none"
+    }
+  },
+  "chatTransport": {
+    "kind": "acp",
+    "args": [
+      "acp"
+    ],
+    "capabilities": {
+      "resume": true,
+      "setModel": true,
+      "thinking": true,
+      "permissionCallback": true,
+      "commandDiscovery": true,
+      "planMode": true,
+      "contextUsage": true,
+      "imageInput": true,
+      "checkpointing": false,
+      "subagentEvents": true,
+      "steering": false,
+      "backgroundTasks": false
+    }
+  },
+  "sessionStore": {
+    "layout": "cwdIndependent",
+    "root": "~/.local/share/devin/cli",
+    "rootEnv": [
+      {
+        "name": "DEVIN_SESSIONS_DIR"
+      },
+      {
+        "name": "XDG_DATA_HOME",
+        "subdir": "devin/cli"
+      }
+    ]
+  }
+}

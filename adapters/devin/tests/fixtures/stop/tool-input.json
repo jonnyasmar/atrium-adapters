@@ -1,0 +1,7 @@
+{
+  "hook_event_name": "Stop",
+  "session_id": "devin-sess-fixture-001",
+  "prompt_id": "prompt-fixture-1",
+  "stop_hook_active": false,
+  "last_assistant_message": "Here are the files in the current directory."
+}

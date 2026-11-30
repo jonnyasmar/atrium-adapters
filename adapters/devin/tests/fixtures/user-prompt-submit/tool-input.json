@@ -1,0 +1,6 @@
+{
+  "hook_event_name": "UserPromptSubmit",
+  "session_id": "devin-sess-fixture-001",
+  "prompt_id": "prompt-fixture-1",
+  "prompt": "list files in the current directory"
+}

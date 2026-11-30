@@ -1,0 +1,5 @@
+{
+  "session_id": "devin-sess-fixture-001",
+  "prompt": "list files in the current directory",
+  "user_prompt": "list files in the current directory"
+}
