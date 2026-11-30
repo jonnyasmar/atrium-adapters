@@ -5,7 +5,7 @@
   "description": "Cognition's Devin CLI coding agent (local + cloud ACP)",
   "accent": "#22c55e",
   "binary": "devin",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "updateCommand": [
     "devin",
     "update"

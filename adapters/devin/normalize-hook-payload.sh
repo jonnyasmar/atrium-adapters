@@ -91,12 +91,106 @@ case "$EVENT" in
     ;;
 
   permission-request)
+    # Devin ACP / hooks send optionIds: allow_once, allow_session, allow_always,
+    # allow_always_global, switch_bypass, reject_once (kinds already ACP-shaped).
+    # Map onto atrium's permission card + task-approve surface: options
+    # allow|allowSession|deny, optionLabels, and a flat input.command when the
+    # editableCommand / tool_input carries one.
     printf '%s' "$INPUT" | jq -c '
-      (.tool_input // {}) as $ti
+      def meta_get($obj; $key):
+        (($obj._meta // {})[$key] // ($obj.meta // {})[$key] // null);
+
+      (.tool_input // .input // {}) as $raw_input
+      | (if ($raw_input | type) == "string" then
+           (try ($raw_input | fromjson) catch {})
+         elif ($raw_input | type) == "object" then $raw_input
+         else {} end) as $ti
+      | (.toolCall // $ti.toolCall // {}) as $tc
+      | (
+          $ti.command
+          // meta_get($tc; "cognition.ai/editableCommand")
+          // $tc.rawInput.command
+          // $ti.editableCommand
+          // null
+        ) as $command
+      | (
+          $tc.title
+          // meta_get($tc; "cognition.ai/permissionRule")
+          // .tool_name
+          // $ti.tool_name
+          // (if ($command | type == "string" and length > 0)
+             then ("Exec: " + $command) else "Permission request" end)
+        ) as $name
+      | (
+          $tc.kind
+          // (if ($command | type == "string" and length > 0) then "execute" else (.kind // "other") end)
+        ) as $kind
+      | ((.options // $ti.options // []) | if type == "array" then . else [] end) as $opts
+      | (
+          $opts
+          | map(
+              if type == "object" then .
+              elif type == "string" then {optionId: ., kind: ., name: .}
+              else empty end
+            )
+        ) as $option_objs
+      | (
+          reduce $option_objs[] as $o (
+            {behaviors: [], labels: {}};
+            ($o.optionId // $o.kind // "") as $id
+            | ($o.kind // "") as $k
+            | ($o.name // $id) as $label
+            | if $id == "allow_once" or $k == "allow_once" or $id == "allow" then
+                .behaviors += ["allow"]
+                | .labels.allow = $label
+              elif $id == "allow_session" or $id == "allowSession"
+                   or $id == "allow_always" or $id == "allow_always_global"
+                   or $id == "switch_bypass" or $k == "allow_always" then
+                .behaviors += ["allowSession"]
+                | .labels.allowSession = (
+                    if (.labels.allowSession // null) == null then $label
+                    elif $id == "allow_session" then $label
+                    else .labels.allowSession end
+                  )
+              elif $id == "reject_once" or $id == "reject_always"
+                   or $k == "reject_once" or $k == "reject_always"
+                   or $id == "deny" or $id == "reject" then
+                .behaviors += ["deny"]
+                | .labels.deny = $label
+              else .
+              end
+          )
+          | .behaviors |= unique
+        ) as $mapped
       | . + {
-          tool_input: (if ($ti | type) == "string" then $ti else ($ti | tojson) end),
-          tool_input_json: (if ($ti | type) == "object" then $ti else {} end)
+          name: $name,
+          kind: $kind,
+          tool_name: ($tc.kind // .tool_name // $kind),
+          tool_input: (if ($command | type == "string") then
+                         ({command: $command} | tojson)
+                       elif ($ti | type == "object") then ($ti | tojson)
+                       else (if ($raw_input | type) == "string" then $raw_input else ($raw_input | tojson) end)
+                       end),
+          tool_input_json: (
+            if ($command | type == "string") then
+              ($ti + {command: $command})
+            else $ti end
+          ),
+          input: (
+            (if ($command | type == "string") then {command: $command} else {} end)
+            + (if ($ti | type == "object") then $ti else {} end)
+            + (if ($tc | type == "object" and ($tc | length) > 0)
+               then {toolCall: $tc} else {} end)
+          ),
+          options: (if ($mapped.behaviors | length) > 0
+                    then $mapped.behaviors
+                    else ["allow", "deny"] end),
+          optionLabels: $mapped.labels,
+          requestId: (.requestId // .request_id // null),
+          toolUseId: (.toolUseId // $tc.toolCallId // null)
         }
+      | if .requestId == null then del(.requestId) else . end
+      | if .toolUseId == null then del(.toolUseId) else . end
     ' 2>/dev/null || emit_raw
     ;;
 
