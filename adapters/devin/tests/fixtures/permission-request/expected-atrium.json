@@ -1,0 +1,38 @@
+{
+    "session_id": "four-piranha",
+    "options": [
+        "allow",
+        "allowSession",
+        "deny"
+    ],
+    "toolCall": {
+        "_meta": {
+            "cognition.ai/editableCommand": "'/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane rename 'abc' --name \"Smoke\"",
+            "cognition.ai/permissionRule": "Exec('/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane)"
+        },
+        "toolCallId": "exec:0#deadbeef"
+    },
+    "name": "Exec('/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane)",
+    "kind": "execute",
+    "tool_name": "execute",
+    "tool_input": "{\"command\":\"'/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane rename 'abc' --name \\\"Smoke\\\"\"}",
+    "tool_input_json": {
+        "command": "'/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane rename 'abc' --name \"Smoke\""
+    },
+    "input": {
+        "command": "'/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane rename 'abc' --name \"Smoke\"",
+        "toolCall": {
+            "_meta": {
+                "cognition.ai/editableCommand": "'/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane rename 'abc' --name \"Smoke\"",
+                "cognition.ai/permissionRule": "Exec('/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane)"
+            },
+            "toolCallId": "exec:0#deadbeef"
+        }
+    },
+    "optionLabels": {
+        "allow": "Allow",
+        "allowSession": "Yes, allow pane commands (this session)",
+        "deny": "Reject"
+    },
+    "toolUseId": "exec:0#deadbeef"
+}

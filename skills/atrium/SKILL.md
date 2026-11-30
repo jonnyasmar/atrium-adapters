@@ -125,6 +125,25 @@ have to know about, because the default answers are scoped to this machine:
 
 **Browser snapshot → ref → action loop.** Before you click/fill/type/select on a browser pane, run `browser snapshot <pane-id>` for an accessibility tree where each interactable has a short ref (`e1`, `e2`, …). Pass refs to `browser click`/`fill`/etc. Re-snapshot after the DOM changes — refs aren't stable across navigations.
 
+**File uploads and trusted double-clicks:** `browser cdp` supports both. An upload attaches a file from the machine running the browser, so use only the file the user authorized for that destination. Inspect the page first and resolve the input's current DOM node; snapshot refs are not CDP node IDs.
+
+```bash
+"$ATRIUM_CLI_PATH" browser cdp <pane-id> DOM.getDocument --params '{"depth":0}'
+"$ATRIUM_CLI_PATH" browser cdp <pane-id> DOM.querySelector --params '{"nodeId":<root-node-id>,"selector":"input[type=file]"}'
+"$ATRIUM_CLI_PATH" browser cdp <pane-id> DOM.setFileInputFiles --params '{"nodeId":<input-node-id>,"files":["/absolute/path/to/authorized-file"]}'
+```
+
+Use the node IDs returned by the first two calls, and a selector that identifies the intended input if the page has several. Resolve again after navigation or a DOM replacement. Verify the attachment in the page before submitting the form.
+
+For a trusted double-click, take a fresh snapshot and use a point inside the target's current viewport bounds. Send the press and release in order:
+
+```bash
+"$ATRIUM_CLI_PATH" browser cdp <pane-id> Input.dispatchMouseEvent --params '{"type":"mousePressed","x":<x>,"y":<y>,"button":"left","clickCount":2}'
+"$ATRIUM_CLI_PATH" browser cdp <pane-id> Input.dispatchMouseEvent --params '{"type":"mouseReleased","x":<x>,"y":<y>,"button":"left","clickCount":2}'
+```
+
+Verify the resulting page state. Events created with `browser eval` are synthetic and may be ignored by controls that require trusted input.
+
 **Browsers: open one per task, then navigate it.** Every page you open is a live browser in the user's room, and a room full of them slows atrium down and can freeze it on launch. So:
 
 1. Open the first page with `browser open <url>` and keep the `paneId` it returns. For every page after that, move the same pane: `browser navigate <pane-id> <url>`.
@@ -145,6 +164,14 @@ Nothing about driving a pane requires focus, so there's never an incidental reas
 
 **Spawning another agent: leave the surface to atrium.** To start another agent in its own pane, run `pane create --adapter <name>` (add `--split "$ATRIUM_PANE_ID"` to open it beside you), or `agent launch <definition-slug>` for a saved agent definition. **Don't pass `--type terminal` or `--surface terminal`** unless the user asked for a terminal session. With either flag left out, the pane opens as a chat pane when the adapter supports chat, following the user's launch profile and launcher choice. If the result has `surfaceFallback`, chat wasn't available and you got a terminal instead. Relay its `warning` sentence to the user rather than retrying. If the launch is refused because chat availability couldn't be checked, retry it once as-is; don't switch to a terminal on your own.
 
+**Choose whether to leave, dismiss or close a pane:**
+
+- Leave a pane running and idle while it awaits a reply, review or external work. A delegated agent stays available after its report.
+- Dismiss a finished agent you may resume with `agent dismiss <pane-id>`: it stops the process and preserves the session/card; `agent wake <pane-id>` resumes it.
+- Close a pane you no longer need with `pane close <pane-id>`, such as your finished browser or scratch terminal. A closed pane is no longer addressable by `agent message`.
+- Only clean up panes you own or were asked to manage. Do not dismiss or close another person's active work.
+- Read the result: dismissing an already idle pane returns an error, and `pane close` distinguishes `closed` from `scheduled`.
+
 **Closing your own pane just works — don't schedule it.** `pane close "$ATRIUM_PANE_ID"` on your own pane waits for your current turn to finish, so your final reply still lands and the pane goes after it. It reports `status: scheduled`. Do NOT hand-roll the delay with `nohup … sleep N &` or any other background job: some harnesses reap their tool shell's process group when the command returns, so the close never runs and the pane stays open. `--now` closes immediately (cutting the reply you're writing); `--after-turn` gets the same courtesy when closing somebody *else's* busy agent pane.
 
 More generally: **never background an atrium CLI call.** Run it in the foreground and read the result — a backgrounded one may be killed before it reaches atrium, and you'd have no way to know.
@@ -152,6 +179,8 @@ More generally: **never background an atrium CLI call.** Run it in the foregroun
 **`pane close` reports what happened, not just that it was accepted.** `closed` = verified gone. `scheduled` = waiting on the turn. A non-zero exit means the close did NOT land — say so rather than reporting success.
 
 **Adapter-side install/config is atrium's.** Don't hand-edit files under `~/.atrium/adapters/` or seed skills yourself — reinstall the adapter from Settings instead.
+
+**Discover adapters before building one.** `adapter list` lists installed adapters, not everything atrium supports. The registry cache at `$ATRIUM_DATA_DIR/adapter-registry/last-known-good.json` lists available definitions; it can be absent or older than the remote registry. Check both before building a custom adapter. When installation is part of the user's request, use `adapter install <name>` to fetch and validate the definition, hooks and skills on the addressed machine (`--location <name>` for a paired location). The vendor's executable is separate: an installed adapter does not prove that executable is installed. Check `adapter list` afterwards and `adapter show <name>` for launch options. Don't reinstall adapters merely to refresh this skill.
 
 ## Secrets
 

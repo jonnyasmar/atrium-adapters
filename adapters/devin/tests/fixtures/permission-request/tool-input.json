@@ -1,0 +1,18 @@
+{
+  "session_id": "four-piranha",
+  "options": [
+    {"kind": "allow_once", "name": "Allow", "optionId": "allow_once"},
+    {"kind": "allow_always", "name": "Yes, allow pane commands (this session)", "optionId": "allow_session"},
+    {"kind": "allow_always", "name": "Yes, always allow pane commands in tmp", "optionId": "allow_always"},
+    {"kind": "allow_always", "name": "Yes, always allow pane commands in all projects", "optionId": "allow_always_global"},
+    {"kind": "allow_always", "name": "Yes, switch to bypass mode", "optionId": "switch_bypass"},
+    {"kind": "reject_once", "name": "Reject", "optionId": "reject_once"}
+  ],
+  "toolCall": {
+    "_meta": {
+      "cognition.ai/editableCommand": "'/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane rename 'abc' --name \"Smoke\"",
+      "cognition.ai/permissionRule": "Exec('/Users/jonnyasmar/.atrium-dev/bin/atrium-dev' pane)"
+    },
+    "toolCallId": "exec:0#deadbeef"
+  }
+}

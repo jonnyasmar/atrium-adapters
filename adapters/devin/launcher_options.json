@@ -19,20 +19,21 @@
     {
       "key": "permissionMode",
       "label": "permissions",
-      "description": "Terminal: --permission-mode. Chat panes use atrium's ACP permission callback instead.",
+      "description": "Terminal: --permission-mode (dangerous=bypass). Chat: atrium ACP modes (accept-edits/smart/ask/plan/bypass); YOLO toggle sets bypass.",
       "type": "select",
       "default": "auto",
       "choices": [
         "auto",
         "accept-edits",
         "smart",
-        "dangerous"
+        "dangerous",
+        "bypass"
       ]
     },
     {
       "key": "dangerouslySkipPermissions",
-      "label": "👮",
-      "description": "Terminal shortcut for --permission-mode dangerous; chat: atrium auto-approves tool permission requests",
+      "label": "\ud83d\udc6e",
+      "description": "YOLO \u2014 terminal: --permission-mode dangerous; chat: atrium sets bypassPermissions / ACP mode bypass and auto-answers tool permission requests",
       "type": "toggle",
       "default": false
     },
