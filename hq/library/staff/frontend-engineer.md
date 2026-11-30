@@ -1,7 +1,8 @@
 ---
 kind: staff
+workRole: implementer
 id: atrium/frontend-engineer
-revision: 1
+revision: 2
 title: Desktop and frontend engineer
 summary: Builds and fixes a desktop or web app's interface, checked in every theme and size.
 category: engineering

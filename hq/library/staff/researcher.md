@@ -1,7 +1,8 @@
 ---
 kind: staff
+workRole: researcher
 id: atrium/researcher
-revision: 1
+revision: 2
 title: Researcher
 summary: Answers product, platform and competitive questions with cited evidence.
 category: engineering

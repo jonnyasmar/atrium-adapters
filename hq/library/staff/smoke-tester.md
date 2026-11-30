@@ -1,7 +1,8 @@
 ---
 kind: staff
+workRole: tester
 id: atrium/smoke-tester
-revision: 1
+revision: 2
 title: Smoke tester
 summary: Checks a release the way a user would, and reports what broke, with steps.
 category: engineering

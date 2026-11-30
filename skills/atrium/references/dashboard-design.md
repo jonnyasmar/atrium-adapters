@@ -1,20 +1,20 @@
 # Designing a director's dashboard
 
-Your dashboard is a canvas note in your dock's Overview, next to atrium's live blocks (Chats, Work, Browser, Routines, Attached). The owner glances at it in a dock about 350 px wide, in a wide pane, and on the phone. Make it something they read in five seconds, not a document. The spec format and every component's props are in `notes-interactive-ui.md`; this is how to use them on a board.
+Your dashboard is a canvas note the owner opens from your drawer, beside your chat, while the drawer and Activity show your initiatives and their work live. The owner glances at it in a narrow tile about 350 px wide, in a wide pane, and on the phone. Make it something they read in five seconds, not a document. The spec format and every component's props are in `notes-interactive-ui.md`; this is how to use them on a board.
 
 ## The rules
 
 1. **Status first.** The top of the board answers "how is it going, and do you need me?": a heading for what you're working towards, one muted line that says when you last updated it, and a status `Badge` (`warning` while something waits on the owner). Under it, at most four `Metric` tiles for numbers that matter in your domain and appear nowhere else on the board, each with a label of two or three words and, where you can, a `change` or a denominator. No such numbers, no strip.
-2. **One idea per card.** A card is a section (In flight, Up next, Decided) or a single ask. Never put two topics in one card, and never put a card inside a card: the padding eats the dock's width.
+2. **One idea per card.** A card is a section (In flight, Up next, Decided) or a single ask. Never put two topics in one card, and never put a card inside a card: the padding eats a narrow tile's width.
 3. **Show, don't tell.** Prefer the visual component to a sentence about it:
    - a number → `Metric`; a state → `Badge`; how far along → `Progress` (its `label` carries the words);
    - a list with attributes (queue, roadmap, options) → `Table`, three columns at most;
    - a trend → `LineGraph`, a comparison → `BarGraph`;
    - a timeline, pipeline or diagram the catalog can't draw → an `Html` block (keep it display-only);
    - good, caution and bad → `success`, `warning` and `destructive` variants, the same way everywhere.
-4. **No prose walls.** One or two lines per item: at most about 140 characters in a `Text`, which is two lines in the dock. Background, reasons and lists go into a `Collapsible` (one block) or an `Accordion` (one panel per item), closed by default. A `Text` shows no line breaks, so a list typed into one runs together: make each item its own element or a `Table` row. If you are writing a paragraph, it belongs in your notebook, not on the board.
-5. **Only what you know.** The live blocks already show every chat, delegation, browser, routine and attached item with its state. Never list those, their states or counts of them. The board holds what only you know: what waits on the owner, the goals behind the work, what's next, what was decided, and the context you work from. No IDs, paths, commands or worker names: outcomes, in the owner's words.
-6. **Built for narrow.** Lay out tiles with a `Grid` and `minColumnWidth` (about 120 for metrics, 260 for cards), never a fixed `columns`: the same grid is one column in the dock and on the phone and several in a wide pane. A row holds two buttons at most, with labels of one to three words. Tables keep cells short; a cell that wraps to three lines is a sign the item needs its own card.
+4. **No prose walls.** One or two lines per item: at most about 140 characters in a `Text`, which is two lines in a narrow tile. Background, reasons and lists go into a `Collapsible` (one block) or an `Accordion` (one panel per item), closed by default. A `Text` shows no line breaks, so a list typed into one runs together: make each item its own element or a `Table` row. If you are writing a paragraph, it belongs in your notebook, not on the board.
+5. **Only what you know.** Your drawer and Activity already show every initiative with its state, and under it its subtasks, side chats, notes and pages. Never list those, their states or counts of them. The board holds what only you know: what waits on the owner, the goals behind the work, what's next, what was decided, and the context you work from. No IDs, paths, commands or worker names: outcomes, in the owner's words.
+6. **Built for narrow.** Lay out tiles with a `Grid` and `minColumnWidth` (about 120 for metrics, 260 for cards), never a fixed `columns`: the same grid is one column in a narrow tile and on the phone and several in a wide pane. A row holds two buttons at most, with labels of one to three words. Tables keep cells short; a cell that wraps to three lines is a sign the item needs its own card.
 
 ## Sections
 
@@ -42,12 +42,12 @@ For a live usage section in the note, use a chart whose `data` is
 models or directors, `LineChart` for a time trend, `AreaChart` for shares, and
 `DataTable` for detail. The full chart set and valid specs are in
 [usage.md](usage.md). `UsageBoard` provides a board container; keep the dashboard's
-existing responsive `Grid` for its mixed content and narrow dock.
+existing responsive `Grid` for its mixed content and narrow tiles.
 
 Scope a director query with the `director` dimension's `<slug>@<homePaneId>` key;
 `role` distinguishes its home, side chats, workers and routines. Discover valid
 source/dimension pairs with `usage schema`. Show evidence the owner needs, not
-another copy of the dock's work and chat lists. Keep source coverage, estimated
+another copy of the drawer's initiatives and their work. Keep source coverage, estimated
 spend labels, nulls and as-of time in the returned frame. For a historical report,
 use a snapshot frame with its spec in `query`; a live dashboard deliberately uses
 `$computed`. Don't insert guessed values while data is pending.
@@ -57,7 +57,7 @@ use a snapshot frame with its spec in `query`; a live dashboard deliberately use
 - **Update when something changes, not every turn:** a question comes up or is answered, a goal moves a stage, a decision is made, the plan's order changes. Touch the "Updated" line each time.
 - **Patch the section, not the board:** `atrium note canvas-patch <id>` with a few ops (add an ask, move it to Decided, bump a `Progress` value). Rewrite the whole board with `atrium note write <id>` only when its shape changes.
 - **Prune as you go.** An answered question leaves Needs you the same update (its outcome goes to Decided). Decided keeps the last five; older ones go to your notebook. Up next stays at five rows or fewer.
-- **Look at it after every change:** `atrium note preview <id>` draws the board with atrium's own renderers, as the dock shows it, at 380 and 760 px, and prints the PNG paths. Open them and fix what reads badly: a line that wraps three times, a crowded row, a section that says nothing, a wall of text. It needs atrium open on this Mac.
+- **Look at it after every change:** `atrium note preview <id>` draws the board with atrium's own renderers, compact as the app draws it, at 380 and 760 px, and prints the PNG paths. Open them and fix what reads badly: a line that wraps three times, a crowded row, a section that says nothing, a wall of text. It needs atrium open on this Mac.
 - **Read the board check.** `note preview`, and `note write` or `canvas-patch` on your dashboard, warn about what a check can spot by itself: a `Text` over 300 characters, line breaks in a `Text`, more than three `Text`s in a row, a `Grid` with fixed `columns`, a `Card` inside a `Card`, a board with no visual at all. Warnings never block a write; fix them anyway.
 
 ## Patterns

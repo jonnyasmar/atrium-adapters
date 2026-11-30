@@ -150,7 +150,7 @@ A canvas in a transcript renders at whatever width the pane happens to be, and t
 
 - **`ToggleGroup` is for 2–4 short options.** A segmented control puts every option on one rail, so it is the most width-hungry thing in the catalog. More options, or labels longer than a word or two, want a `Select` — one control, constant width, no matter how many choices.
 - **Same for `Tabs`:** a handful of short labels. Long tab names in a side-by-side `Grid` column is the case that bites.
-- **Give a `Grid` a `minColumnWidth`, not a fixed `columns`.** The same canvas lands in a wide notepad, a half-width chat pane, a director's dock and a phone. `"minColumnWidth": 160` puts six metric tiles six across where they fit, 3 + 3 where five would, and two across on a phone; the rows come out even on their own. A bare `"columns": 4` still drops columns when the grid is too narrow, but never goes past four in a wide pane.
+- **Give a `Grid` a `minColumnWidth`, not a fixed `columns`.** The same canvas lands in a wide notepad, a half-width chat pane, a narrow tile beside a director and a phone. `"minColumnWidth": 160` puts six metric tiles six across where they fit, 3 + 3 where five would, and two across on a phone; the rows come out even on their own. A bare `"columns": 4` still drops columns when the grid is too narrow, but never goes past four in a wide pane.
 - **Need a different count per width?** `columns` takes container-width breakpoints, e.g. `{"base": 1, "sm": 2, "md": 3}` (`sm` from 400px, `md` 600, `lg` 800, `xl` 1000 of grid width, not window width).
 - **Side-by-side halves still want to be independent.** Two prose or form columns at half a chat pane's width are cramped; a single `Stack` reads better unless the halves genuinely stand alone. Tiles (metrics, small cards) are what grids are for.
 - Long free text belongs in a `Textarea`, which wraps, rather than a row of chips or badges, which don't.
@@ -210,7 +210,7 @@ The same two custom actions as notes (`send_to_agent`, `atrium_command`), with o
 
 ## Mark each question
 
-When a canvas asks the owner something, put `"ask"` beside the `type` of the element that holds each question: one part per decision, holding its text, its fields and its own send buttons.
+A plain list of questions (a title, the question, a few options, your pick) uses the canvas's `Question` elements. Mark parts with `"ask"` when a question needs your own layout: pictures to choose between, a slider beside a chart, several fields that belong together. Put `"ask"` beside the `type` of the element that holds each question: one part per decision, holding its text, its fields and its own send buttons.
 
 ```json
 "store": {
@@ -221,14 +221,22 @@ When a canvas asks the owner something, put `"ask"` beside the `type` of the ele
 }
 ```
 
-- atrium then tracks each marked part on its own: it counts as waiting on the owner, locks on the answer they send with their choice lit, and offers Later and Decline. Every decision line gets its own part, so the owner can answer one and leave the rest.
+- atrium then tracks each marked part as its own ask: it counts as waiting on the owner, and the owner can answer one and leave the rest. Every decision gets its own part.
 - `id` is your name for the question (the element key if you leave it out). Add a short `title` when the part's own text doesn't say what it asks.
+- **Asks that stand alone.** The owner often answers away from your chat: in HQ, the composer's asks drawer, Activity, a notification, or the phone's dock and Live Activity. There each ask shows its title, its question line under it, and its context. Write all three to make sense without the chat:
+  - **The question line** is the part's own words: a `Text` inside it that asks the question as a sentence ("Which failure do I chase first?" under the title "Fix first"). A part with only a title and buttons lists as just "Fix first". When that happens, atrium tells you once, on your next turn.
+  - **The context** is the paragraph you write just above the canvas. atrium keeps it with the ask and shows it above the question wherever the owner answers away from the chat, so they never scroll up for it. Say what you found and what the choice turns on. A bare lead-in like "Two questions for you:" adds nothing, so atrium also takes the paragraph above one. Keep it to a few sentences: past about 600 characters it is cut, and long context is folded. Don't repeat it inside the canvas.
 - **Asking again closes the old one.** A question you post again under the same title, in any of your chats or on your board, replaces the one still waiting. When the new question has a different title, or gathers several earlier ones, list them in `replaces`: `"ask": { "id": "all", "title": "Five pending decisions", "replaces": ["scale-backups", "ask_01M77F…"] }`. Each entry is an ask id or an earlier part's `id`. An unanswered ask it names closes as replaced. One the owner already answered becomes done.
-- Keep a form to about five questions: past that, group related ones into one part or split them across turns. Give each a `title` of one to three words. The titles label the form's tabs, and a form whose tabs won't fit shows one question at a time under its title.
-- A send button outside every marked part asks nothing. A button that isn't a question, like Refresh, takes `repeat: true` in its params.
+- Keep a form to about five questions: past that, group related ones into one part or split them across turns. Give each a `title` of one to three words: it names the question in the form's steps.
+- A button that isn't a question, like Refresh, takes `repeat: true` in its params.
 - A canvas with a send button and no markers is tracked as one question.
-- **Two or more marked questions make one form**, on desktop, iPhone and iPad. Put each question’s choice buttons and optional note inside its marked part. Pressing a choice selects it; the tab marks it chosen. atrium supplies one **Send answers (3 of 5)** footer that sends the selected answers in panel order, each as its own tracked answer. Do not author a second Send button outside the parts. Sending with unanswered parts asks for confirmation and leaves those parts open. A single-question canvas still sends on its choice button.
-- You may author `Tabs` with a marked question in each panel, or let atrium group the marked parts into tabs. On desktop, Cmd+Enter (Ctrl+Enter) sends the selections; Enter on the last tab does too. After answering, choice controls lock while Tabs, Collapsible and Accordion remain usable.
+- **Marked parts draw in the same question form as `Question` elements**, on desktop, iPhone and iPad. atrium supplies the frame: one question at a time with steps between them, each question's mark (answered, your suggestion, sent), Send for the whole form and Send for just the answered ones, Later and Decline, the keyboard keys, and, where the owner answers away from the chat, a header naming you with your context above it. Each part's own elements are its page: its text, layout and controls stay yours.
+  - A part with two or more send buttons is a choice: pressing one picks it, and the form moves to the next question. Put each question's choice buttons inside its part.
+  - A part with one send button and fields (inputs, a radio, checkboxes, a slider) is answered by its fields: atrium hides that button and presses it, with what the fields hold, when the owner sends. A value you fill in through the canvas `state` shows as your suggestion until the owner changes it.
+  - Choices inside a question take atrium's question style whatever `variant` you give them: choice buttons, a `Radio` list and a list of `Checkbox`es draw as the question's option rows, numbered for the 1–9 keys. Other buttons and controls keep your look.
+  - The steps replace any `Tabs` you put around the parts; `Tabs` inside a part stay. Don't author a Send button outside the parts: atrium's footer is the only Send, and a send outside every part is hidden.
+  - Each part's answer reaches you as its own answer. Parts the owner leaves unanswered stay open and come later.
+  - A single-question canvas still sends on its own choice button.
 - On a dashboard, give each new question a fresh element key: a finished one doesn't reopen when you edit it.
 - A plain question the owner could answer in a word or a pick from a short list goes through your harness's question tool, not a canvas.
 

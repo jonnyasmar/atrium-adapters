@@ -1,7 +1,8 @@
 ---
 kind: staff
+workRole: implementer
 id: atrium/backend-engineer
-revision: 1
+revision: 2
 title: Backend and core engineer
 summary: Builds and fixes services, daemons, APIs and CLIs, keeping them correct, fast and safe to upgrade.
 category: engineering

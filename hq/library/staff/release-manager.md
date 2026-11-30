@@ -1,7 +1,8 @@
 ---
 kind: staff
+workRole: release_manager
 id: atrium/release-manager
-revision: 1
+revision: 2
 title: Release manager
 summary: Cuts and ships releases end to end, and checks what users actually get.
 category: engineering

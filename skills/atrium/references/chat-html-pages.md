@@ -80,8 +80,48 @@ When a page mocks an existing app's UI, in atrium or anywhere else, the theme to
 Pages can be interactive. On desktop the page shows as a snapshot until the user clicks it; then it runs live. On the phone, tapping the card opens it full screen.
 
 - **Links:** ordinary `<a href="https://…">` links open in the user's browser. `window.open` does the same.
-- **Send to the agent:** `atrium.send(payload)` (returns a Promise) sends `payload` back to you as a user turn, framed `[from inline chat artifact in pane <paneId>]` followed by the payload as JSON, the same envelope as a canvas submission. `atrium.send(payload, { framing: "Picked: {payload}" })` wraps it. It only works right after the user clicks or taps inside the page, and at most once every 2 seconds; a refused send rejects the Promise, so show "click to send" if you rely on it.
+- **Send to the agent:** `atrium.send(payload)` (returns a Promise) sends `payload` back to you as a user turn, framed `[from inline chat artifact in pane <paneId>]` followed by the payload as JSON, the same envelope as a canvas submission. `atrium.send(payload, { framing: "Picked: {payload}" })` wraps it. It only works right after the user clicks or taps inside the page, and at most once every 2 seconds; a refused send rejects the Promise, so show "click to send" if you rely on it. **To ask the user something, mark questions instead (next section):** a send isn't tracked, and it's lost if you aren't running. On a page that marks questions, `atrium.send` is refused.
+- **Replies:** the user can select text in your page and press R (or Q), as with chat text. It arrives as their reply quoting your page's words, framed like any reply to your text.
 - No access to atrium itself: no `atrium://` commands, no files, no other panes.
+
+## Ask questions in a page
+
+A page can ask the user questions and keep its own layout: mark them on your markup. Publishing turns them into one tracked ask, exactly like a canvas of `Question`s. It waits in Needs you and in the chat's drawer. The user can answer it, defer it (Later) or decline it, on the desktop and the phone, and their answers wait for you if you aren't running.
+
+```html
+<section data-ask="layout" data-ask-title="Layout">
+  <h2>Which layout for the run list?</h2>
+  <div class="atrium-choices">
+    <div class="atrium-choice" data-choice="dense" data-choice-label="Dense list">…your mockup…</div>
+    <div class="atrium-choice" data-choice="cards" data-choice-label="Cards">…</div>
+  </div>
+</section>
+<section data-ask="notes" data-ask-title="Anything else" data-ask-input="words">
+  <h2>Anything else before I build it?</h2>
+</section>
+```
+
+- **`data-ask="<id>"`** marks one question. The id is your name for it: letters, digits, `-` and `_`, up to 64 characters.
+  - The question's text is `data-ask-question`, or else the first heading inside the element.
+  - `data-ask-title` is its one-to-three-word tab title.
+- **`data-choice="<value>"`** marks one answer inside a question. Use any element, such as a card, a mockup or a row. Its label is `data-choice-label`, or else its heading or text; `data-choice-detail` adds a line under it.
+- **`data-ask-input`** says what the question takes: `choice` (the default when it has choices), `choices` (several), `words` (the default with no choices) or `number` (with optional `data-ask-min`, `-max`, `-step`, `-unit`). `data-ask-recommend="<value>"` marks your own pick. The form preselects it but shows it as suggested, dimmed with a "Suggested" mark, until the user accepts or changes it.
+- **atrium draws the answer form under your page.** It holds the option rows, a "Your words" box per question, "N of M answered · K suggested", Later, Won't answer and Send. While suggestions are untouched, Send reads "Send · accept K suggested", so that one click accepts them. Clicking a marked choice on your page picks it in that form too. Words, Send, Later and decline happen only in atrium's form, so don't draw your own submit button.
+- **Style picks as you like.** A picked choice gets `data-atrium-picked`, and an answered question gets `data-atrium-answered`. By default a picked choice gets an accent outline. The optional `atrium-choices` / `atrium-choice` classes give you a ready-made card grid; your own CSS always wins over both.
+- **Mark questions in the HTML you publish, not in markup your script builds later:** publishing reads the file. It warns about anything it can't track (a missing question, a duplicate id, a choice outside a question) and about breaking the guidance limits:
+  - about 5 questions;
+  - up to 6 choices each;
+  - titles of 1–3 words.
+- **The answers reach you** as a tracked answer per question, the same as a canvas's. A question sent with your pick as it stood says "(accepted as suggested)", and its structured answer carries `suggested: true`: the user accepted your pick as it stood. Read nothing into a part without the flag, since older versions of atrium leave it out.
+- **The user may send some answers first.** Those reach you as a `partial` delivery whose `pending` lists the questions still to come, and the ask stays open. The rest arrives later as one `answered` delivery that carries only the new answers.
+- **Posting it again replaces it.** A page published again with the same title replaces the unanswered one. To keep the name when the title changes, set `data-asks-id` on `<html>` or `<body>`. Use `data-asks-replaces` to name earlier asks it gathers. `data-asks-title` sets the title the ask shows in Needs you, which is the page title by default.
+- **Only an `html render` fence in the chat asks.** The same page inside a canvas `Html` block stays display-only.
+
+## Pages that wait to be seen
+
+For a page the user should look at but not answer, such as a draft to read or a before-and-after, publish it with `--check`: `"$ATRIUM_CLI_PATH" html publish /tmp/notes.html --title "Release notes draft" --check`.
+
+It waits in Needs you as "Check the page". It settles once the user has looked at it: opened it, or had it on screen for a couple of seconds. Many waiting pages can be cleared at once with Mark all seen. You're told when they've looked at it. A page that marks questions already waits for its answers, so `--check` is ignored there.
 
 ## When it doesn't render
 

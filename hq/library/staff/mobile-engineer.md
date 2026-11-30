@@ -1,7 +1,8 @@
 ---
 kind: staff
+workRole: implementer
 id: atrium/mobile-engineer
-revision: 1
+revision: 2
 title: Mobile engineer
 summary: Builds and fixes a mobile app, with evidence on real screen sizes.
 category: engineering

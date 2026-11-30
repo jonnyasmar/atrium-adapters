@@ -1,7 +1,8 @@
 ---
 kind: staff
+workRole: reviewer
 id: atrium/reviewer
-revision: 1
+revision: 2
 title: Reviewer
 summary: Reads a pull request closely and drafts a review you can post in a minute. Never posts it.
 category: engineering
