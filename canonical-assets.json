@@ -12,7 +12,7 @@
       "id": "atrium-skill",
       "remotePath": "skills/atrium/SKILL.md",
       "target": "adapter-skill",
-      "sha256": "b1c6e66f6001b2cf21455828300a4c301738818d2b472f5232b661d144ce8af5"
+      "sha256": "39a2b5561a66fb6489ebb3cc4169fdd15c734235d62ff6fdb3e8f7a237fa6d2f"
     },
     {
       "id": "atrium-skill-session-worktree-move",
@@ -26,21 +26,21 @@
       "remotePath": "skills/atrium/references/notes-interactive-ui.md",
       "target": "adapter-skill-reference",
       "destName": "notes-interactive-ui.md",
-      "sha256": "9440596b7c8b5a3bfea240467ff234ce0a1ffadcdfd7cf970ae56c749978f4b6"
+      "sha256": "52d5fef0a94b5c105563948ae0b32d35d95a5992126da77181fbe68070415243"
     },
     {
       "id": "atrium-skill-chat-canvas-fence",
       "remotePath": "skills/atrium/references/chat-canvas-fence.md",
       "target": "adapter-skill-reference",
       "destName": "chat-canvas-fence.md",
-      "sha256": "3e572bfc18407902c45b73bec687f286bbc8140e7c0ad4cd0e4e5da3701b8793"
+      "sha256": "2e1f9f4160fbc33e8652bfdb7b8430a4ed350d5723f716ae459f2fd22fb2dc8f"
     },
     {
       "id": "atrium-skill-chat-html-pages",
       "remotePath": "skills/atrium/references/chat-html-pages.md",
       "target": "adapter-skill-reference",
       "destName": "chat-html-pages.md",
-      "sha256": "c93d2fc4d3decafa064ec154630298789eba7c583a65a5a8cdb4864624352861"
+      "sha256": "6a187776ed2c03a0fb04127cfe56f138d0021b132c5dcc58b0e6092edc83f4db"
     },
     {
       "id": "atrium-skill-capture",
@@ -82,14 +82,14 @@
       "remotePath": "skills/atrium/references/hq.md",
       "target": "adapter-skill-reference",
       "destName": "hq.md",
-      "sha256": "942a33b2af643784f097616712e01324d60e5d54278b7cf1fbbe8be50e90b598"
+      "sha256": "995eda283eaac279368dcf04d2d7d7c3d983bda2238897fecac6ecbd9fbe0478"
     },
     {
       "id": "atrium-skill-dashboard-design",
       "remotePath": "skills/atrium/references/dashboard-design.md",
       "target": "adapter-skill-reference",
       "destName": "dashboard-design.md",
-      "sha256": "6bc519906d88783a311068e03eddcb8a71fa074cbf6b1bea1553d24626e83555"
+      "sha256": "e4949505774d21768fa133333031f3936b613efa3152ad3b27168d679a618104"
     },
     {
       "id": "atrium-create-brief",
@@ -129,7 +129,7 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "c1952aa6bdba13a306b38626196af2995882d3f1",
-    "generation": 122
+    "commit": "aa7d9320d83881ad9c9717d909dc3b4052258c2a",
+    "generation": 123
   }
 }

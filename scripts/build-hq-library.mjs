@@ -72,6 +72,7 @@ const ORDER = [
   "look",
   "labels",
   "brain",
+  "workRole",
   "target",
   "mode",
   "schedule",

@@ -493,6 +493,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": { "const": "staff" },
+        "workRole": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
         "id": { "$ref": "#/$defs/id" },
         "revision": { "type": "integer", "minimum": 1 },
         "title": { "type": "string", "minLength": 1, "maxLength": 40 },

@@ -108,8 +108,10 @@ fi
 BACKUP_DIR="$(mktemp -d "/tmp/atrium-test-${ADAPTER_NAME}.XXXXXX")"
 trap 'restore_backups; rm -rf "$BACKUP_DIR"' EXIT
 
+# `${A[@]+"${A[@]}"}`: macOS's bash 3.2 calls an empty array unbound under
+# `set -u`, which aborted Phase 2 for an adapter without backup-paths.sh.
 backup_files() {
-  for path in "${BACKUP_PATHS[@]}"; do
+  for path in ${BACKUP_PATHS[@]+"${BACKUP_PATHS[@]}"}; do
     expanded="${path/#\~/$HOME}"
     if [[ -e "$expanded" ]]; then
       mkdir -p "$BACKUP_DIR/$(dirname "$expanded")"
@@ -122,7 +124,7 @@ backup_files() {
 }
 
 restore_backups() {
-  for path in "${BACKUP_PATHS[@]}"; do
+  for path in ${BACKUP_PATHS[@]+"${BACKUP_PATHS[@]}"}; do
     expanded="${path/#\~/$HOME}"
     if [[ -f "$BACKUP_DIR$expanded.__atrium_test_didnotexist" ]]; then
       rm -f "$expanded"

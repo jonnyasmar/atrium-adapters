@@ -27,9 +27,9 @@ for flag in \
   'hq let-go' 'hq bring-back' \
   'routine create --title' '--prompt' '--self' '--agent <staff-slug>' '--cron' '--every' '--at' '--in' '--done-when' 'routine done <card>' \
   'label create' '--icon' '--color' '--guidance' 'hq label <label>' \
-  'atrium-short-name=' "--description \"<one-line role>\"" "atrium-dock=<json>" \
-  '{"tabs":[...],"hidden":[...]}' '{"kind":"pane","paneId":"…"}' '{"kind":"note","workspaceId":"…","noteId":"…"}' '"browser"' '"side":"left"' \
-  'attached items, shown as subtabs on the Overview' 'note open <id>' \
+  'atrium-short-name=' "--description \"<one-line role>\"" \
+  '## Director dashboard rules' 'Your dashboard is canvas note {note}, a quick action in your drawer' \
+  "--metadata 'atrium-dock=<json>'" '{"kind":"pane","paneId":"…"}' '{"kind":"note","workspaceId":"…","noteId":"…"}' \
   'memory remember "<fact>" --pin' 'hq adopt <pane>' 'hq unfollow <pane>' \
   'hq chats' 'hq chats read <main|id> [--lines N]' \
   'secret request <NAME> --kind env|login|secret --why' '--site' 'secret run --env <NAME>' \

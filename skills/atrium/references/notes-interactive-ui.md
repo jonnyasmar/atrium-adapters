@@ -64,7 +64,7 @@ What the user enters in a canvas note is saved in the note's `state.json` and sh
 - **canvas** — declarative JSON spec rendered by `@json-render/react`. Safer (no agent-authored JS; components are predefined), more structured, and the user's form state lives in the renderer's state model (note-scoped). Use this for **everything except cases where the curated component set can't express what you need**.
 - **html** — agent-authored HTML in a sandboxed iframe (`sandbox="allow-scripts"`). Use when the canvas component set can't express your layout / interaction (custom CSS, agent-authored JS-driven flows). Stateless across pane reloads in v1 — the iframe has an opaque sandbox origin, so `localStorage` is isolated and there is no persistence layer behind the iframe yet.
 
-A board someone glances at (a director's dashboard, a status page) has its own guide: `dashboard-design.md` says how to lay it out so it reads in seconds, in a narrow dock and on the phone.
+A board someone glances at (a director's dashboard, a status page) has its own guide: `dashboard-design.md` says how to lay it out so it reads in seconds, in a narrow tile and on the phone.
 
 ## CLI invocation
 
