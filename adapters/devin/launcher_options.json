@@ -1,0 +1,76 @@
+{
+  "options": [
+    {
+      "key": "model",
+      "label": "model",
+      "description": "Model family or id (--model). Short names (opus, sonnet, swe, gpt, gemini, adaptive) resolve to the latest in that family. After sign-in, `devin models list` shows everything your plan allows.",
+      "type": "select",
+      "default": "",
+      "choices": [
+        "adaptive",
+        "swe",
+        "opus",
+        "sonnet",
+        "gpt",
+        "codex",
+        "gemini"
+      ]
+    },
+    {
+      "key": "permissionMode",
+      "label": "permissions",
+      "description": "Terminal: --permission-mode. Chat panes use atrium's ACP permission callback instead.",
+      "type": "select",
+      "default": "auto",
+      "choices": [
+        "auto",
+        "accept-edits",
+        "smart",
+        "dangerous"
+      ]
+    },
+    {
+      "key": "dangerouslySkipPermissions",
+      "label": "👮",
+      "description": "Terminal shortcut for --permission-mode dangerous; chat: atrium auto-approves tool permission requests",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "sandbox",
+      "label": "sandbox",
+      "description": "--sandbox (research preview: seatbelt/bwrap for exec)",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "extraArgs",
+      "label": "args",
+      "description": "Additional CLI arguments",
+      "type": "text",
+      "default": ""
+    }
+  ],
+  "suggestedFlags": [
+    {
+      "flag": "--model",
+      "description": "Set the AI model for this session"
+    },
+    {
+      "flag": "--permission-mode",
+      "description": "auto | accept-edits | smart | dangerous"
+    },
+    {
+      "flag": "--sandbox",
+      "description": "Sandbox exec-tool processes"
+    },
+    {
+      "flag": "--cloud",
+      "description": "Drive Devin Cloud sessions instead of local"
+    },
+    {
+      "flag": "--print",
+      "description": "Non-interactive print mode"
+    }
+  ]
+}

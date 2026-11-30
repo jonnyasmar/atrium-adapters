@@ -1,0 +1,6 @@
+{
+  "session_id": "devin-sess-fixture-001",
+  "tool_name": "exec",
+  "tool_input": "{\"command\":\"ls -la\",\"shell_id\":\"main\"}",
+  "tool_response": "README.md\npackage.json\n"
+}

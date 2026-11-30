@@ -1,0 +1,15 @@
+{
+  "hook_event_name": "PostToolUse",
+  "session_id": "devin-sess-fixture-001",
+  "prompt_id": "prompt-fixture-1",
+  "tool_name": "exec",
+  "tool_input": {
+    "command": "ls -la",
+    "shell_id": "main"
+  },
+  "tool_response": {
+    "success": true,
+    "output": "README.md\npackage.json\n",
+    "error": null
+  }
+}
