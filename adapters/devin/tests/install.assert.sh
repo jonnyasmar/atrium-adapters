@@ -39,15 +39,15 @@ jq -e '
 ' "$ADAPTER_DIR/adapter.json" >/dev/null
 
 launch="$("$ADAPTER_DIR/build_launch_command.sh" \
-  '{"model":"opus","permissionMode":"accept-edits","sandbox":true,"extraArgs":"--print"}')"
-jq -e '.command == ["devin","--model","opus","--permission-mode","accept-edits","--sandbox","--print"]' \
+  '{"permissionMode":"accept-edits","sandbox":true,"extraArgs":"--print"}')"
+jq -e '.command == ["devin","--permission-mode","accept-edits","--sandbox","--print"]' \
   <<<"$launch" >/dev/null
 
 yolo="$("$ADAPTER_DIR/build_launch_command.sh" '{"dangerouslySkipPermissions":true}')"
 jq -e '.command == ["devin","--permission-mode","dangerous"]' <<<"$yolo" >/dev/null
 
-resume="$("$ADAPTER_DIR/build_resume_command.sh" 'sess-abc' '{"model":"swe"}')"
-jq -e '.command == ["devin","--resume","sess-abc","--model","swe"]' <<<"$resume" >/dev/null
+resume="$("$ADAPTER_DIR/build_resume_command.sh" 'sess-abc' '{}')"
+jq -e '.command == ["devin","--resume","sess-abc"]' <<<"$resume" >/dev/null
 
 for f in \
   "$ADAPTER_DIR/devin-hook.sh" \

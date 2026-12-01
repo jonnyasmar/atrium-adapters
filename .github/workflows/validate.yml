@@ -118,6 +118,9 @@ jobs:
       - name: Validate Copilot hooks, launch commands, and session history
         run: python3 -m unittest discover -s adapters/copilot/tests -p '*_test.py'
 
+      - name: Validate Devin model and effort resolution
+        run: bash adapters/devin/tests/launch.assert.sh
+
       - name: Validate goose launch-profile flag plumbing
         run: bash tests/goose-launch-profile-flags.assert.sh
 

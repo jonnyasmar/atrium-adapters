@@ -11,3 +11,8 @@
 *.jsonl text eol=lf
 *.md text eol=lf
 *.svg text eol=lf
+*.jq text eol=lf
+*.awk text eol=lf
+# Digest inputs without an extension get a path rule (adapters/copilot ships an
+# MIT license file that the adapter tree digest reads byte for byte).
+adapters/copilot/ICON-LICENSE text eol=lf
