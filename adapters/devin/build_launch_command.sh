@@ -4,6 +4,10 @@ set -euo pipefail
 # atrium passes launcher_options keys at the TOP level of the flags bag.
 FLAGS="${1:-"{}"}"
 
+# shellcheck source=resolve-model.sh
+source "$(dirname "${BASH_SOURCE[0]}")/resolve-model.sh"
+devin_resolve_model "$FLAGS"
+
 jq -cn --argjson flags "$FLAGS" '
   def extra_args:
     ($flags.extraArgs // "")

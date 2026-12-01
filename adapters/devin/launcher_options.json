@@ -3,17 +3,34 @@
     {
       "key": "model",
       "label": "model",
-      "description": "Model family or id (--model). Short names (opus, sonnet, swe, gpt, gemini, adaptive) resolve to the latest in that family. After sign-in, `devin models list` shows everything your plan allows.",
+      "description": "Model family or id (--model). Chat and terminal read short names differently; see the adapter README.",
       "type": "select",
       "default": "",
       "choices": [
         "adaptive",
-        "swe",
-        "opus",
-        "sonnet",
-        "gpt",
-        "codex",
-        "gemini"
+        "swe-2.1",
+        "swe-2",
+        "claude-opus-5.5",
+        "claude-fable-5.2",
+        "claude-sonnet-5.5",
+        "gpt-6.2-astra",
+        "gpt-6-sol",
+        "gpt-6-luna",
+        "gemini-3.8-flash"
+      ]
+    },
+    {
+      "key": "effort",
+      "label": "effort",
+      "description": "Reasoning effort; not every model offers every level",
+      "type": "select",
+      "default": "",
+      "choices": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
       ]
     },
     {

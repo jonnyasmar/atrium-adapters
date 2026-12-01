@@ -4,6 +4,10 @@ set -euo pipefail
 SESSION_ID="${1:?Usage: build_resume_command.sh <session-id> [flags-json]}"
 FLAGS="${2:-"{}"}"
 
+# shellcheck source=resolve-model.sh
+source "$(dirname "${BASH_SOURCE[0]}")/resolve-model.sh"
+devin_resolve_model "$FLAGS"
+
 jq -cn --arg session "$SESSION_ID" --argjson flags "$FLAGS" '
   def extra_args:
     ($flags.extraArgs // "")
