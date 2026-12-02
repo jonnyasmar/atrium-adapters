@@ -254,8 +254,11 @@ build_all_hooks() {
     guard_cmd="$(printf '%s; %s; %s; [ -n "${ATRIUM:-}" ] || exit 0; "${ATRIUM_CLI_PATH:-atrium}" guard check --adapter claude-code 2>/dev/null || true' \
       "$ATRIUM_HOOK_MARKER_PREFIX" "$CURSOR_GUARD" "$GROK_GUARD")"
   fi
+  # Every tool: the guard reads any payload whose input carries a command (an
+  # MCP shell server, a renamed shell tool), not a fixed list of tool names,
+  # and prints nothing for the rest.
   guard_entry="$(jq -n --arg cmd "$guard_cmd" \
-    '[{matcher: "Bash|PowerShell|Monitor", hooks: [{type: "command", command: $cmd, timeout: 5}]}]')"
+    '[{matcher: ".*", hooks: [{type: "command", command: $cmd, timeout: 5}]}]')"
   hooks="$(jq --argjson g "$guard_entry" '.PreToolUse += $g' <<< "$hooks")"
 
   printf '%s' "$hooks"

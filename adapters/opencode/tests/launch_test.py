@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator
 ADAPTER = Path(__file__).resolve().parents[1]
 ROOT = ADAPTER.parents[1]
 WRAPPER = str(ADAPTER / "opencode-with-variant.sh")
+STANDALONE = str(ADAPTER / "opencode-standalone.sh")
 HEAD = ["env", "OPENCODE_DISABLE_AUTOUPDATE=1"]
 
 
@@ -60,12 +61,12 @@ class LaunchCommandTests(unittest.TestCase):
         ]
         for flags, tail in cases:
             with self.subTest(flags=flags):
-                self.assertEqual(launch(flags), HEAD + ["opencode"] + tail)
+                self.assertEqual(launch(flags), HEAD + [STANDALONE] + tail)
 
     def test_malformed_flags_fall_back_to_a_bare_launch(self):
         for flags in ("not json", "[]", '"string"'):
             with self.subTest(flags=flags):
-                self.assertEqual(launch(flags), HEAD + ["opencode"])
+                self.assertEqual(launch(flags), HEAD + [STANDALONE])
 
     def test_effort_with_model_routes_through_the_variant_wrapper(self):
         self.assertEqual(
@@ -85,7 +86,28 @@ class LaunchCommandTests(unittest.TestCase):
         ):
             with self.subTest(flags=flags):
                 self.assertNotIn(WRAPPER, launch(flags))
-                self.assertIn("opencode", launch(flags))
+                self.assertIn(STANDALONE, launch(flags))
+
+    def test_standalone_flag_only_on_opencode_2x(self):
+        # 2.x terminal panes would share one per-user `opencode serve --service`
+        # (one pane's ATRIUM_PANE_ID, activity and loaded marker for all);
+        # 1.x has no --standalone flag, so it must not get one.
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "opencode"
+            fake.write_text(
+                '#!/bin/sh\nif [ "$1" = --version ]; then echo "opencode v$FAKE_VERSION"; exit 0; fi\n'
+                'echo "ARGS:$*"\n'
+            )
+            fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+            for version, expected in (("2.4.3", "ARGS:--standalone --model a/b"),
+                                      ("1.19.6", "ARGS:--model a/b"),
+                                      ("garbage", "ARGS:--model a/b")):
+                for entry in (STANDALONE, WRAPPER):
+                    with self.subTest(version=version, entry=Path(entry).name):
+                        env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "FAKE_VERSION": version}
+                        out = subprocess.run(["bash", entry, "--model", "a/b"], env=env,
+                                             capture_output=True, text=True, check=True).stdout.strip()
+                        self.assertEqual(out, expected)
 
     def test_resume_survives_posix_quoting(self):
         # chat→terminal handoff types each argv word single-quoted; a quoted
@@ -94,7 +116,7 @@ class LaunchCommandTests(unittest.TestCase):
         self.assertEqual(command[0], "env")
         quoted = " ".join("'" + word.replace("'", "'\\''") + "'" for word in command)
         result = subprocess.run(
-            ["bash", "-c", quoted.replace("'opencode'", "'true'", 1)],
+            ["bash", "-c", quoted.replace("'" + STANDALONE + "'", "'true'", 1)],
             capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -102,7 +124,7 @@ class LaunchCommandTests(unittest.TestCase):
     def test_resume_mirrors_launch(self):
         self.assertEqual(
             resume('ses_"1', {"model": "opencode/x", "agent": "plan", "extraArgs": "--pure"}),
-            HEAD + ["opencode", "--session", 'ses_"1',
+            HEAD + [STANDALONE, "--session", 'ses_"1',
              "--model", "opencode/x", "--agent", "plan", "--pure"],
         )
         self.assertEqual(

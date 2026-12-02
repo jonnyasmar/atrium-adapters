@@ -17,10 +17,11 @@ set -euo pipefail
 # comments triggers a warning and skips registration (user must add
 # manually).
 #
-# Subcommands: install, uninstall, status
+# Subcommands: install, uninstall, status, pane-guard <pane-id>
 # Output: JSON to stdout, diagnostics to stderr
 
-SUBCOMMAND="${1:?Usage: hooks.sh <install|uninstall|status>}"
+SUBCOMMAND="${1:?Usage: hooks.sh <install|uninstall|status|pane-guard <pane-id>>}"
+PANE_ARG="${2:-}"
 PLUGINS_DIR="${HOME}/.config/opencode/plugins"
 PLUGIN_FILE="${PLUGINS_DIR}/atrium.js"
 OPENCODE_CONFIG="${HOME}/.config/opencode/opencode.jsonc"
@@ -182,10 +183,45 @@ do_status() {
   echo "{\"subcommand\": \"status\", \"installed\": ${installed}, \"activityHooks\": ${installed}}"
 }
 
+# Per-pane proof that the plugin loaded. The plugin writes
+# <data dir>/adapter-state/opencode/loaded/<pane>.json when OpenCode loads it
+# (api v1 on 1.x, v2 on 2.x, with the OpenCode version when it knows it). OpenCode
+# 2.x silently skips a plugin it cannot load, leaving the pane with no guard,
+# activity or context, so "no marker, or one whose process is gone" is
+# `unconfirmed`: atrium shows such a pane as unguarded until it is confirmed.
+# `degraded` means the plugin loaded but the command guard failed open at least
+# once (old atrium CLI, timeout, unreadable answer); the marker carries why.
+do_pane_guard() {
+  local pane="${PANE_ARG:?pane-guard needs a pane id}"
+  case "$pane" in */* | *..*) echo '{"error": "invalid pane id"}' >&2; exit 2 ;; esac
+  local marker="${ATRIUM_DATA_DIR:-${HOME}/.atrium}/adapter-state/opencode/loaded/${pane}.json"
+  # One path lookup and one jq pass; the plugin prunes old markers when it loads.
+  # `confirmed` needs the writing process alive (kill -0; a recycled pid is a known
+  # limit, see CHANGELOG.md).
+  local out="" pid="" result=""
+  if [ -f "$marker" ] && command -v jq &>/dev/null; then
+    out="$(jq -r --arg pane "$pane" '
+      "\(.pid // "")\t" + ({subcommand: "pane-guard", paneId: $pane,
+        guard: (if .guard == "degraded" then "degraded" else "confirmed" end),
+        api: (.api // null), opencodeVersion: (.opencodeVersion // null)}
+        + (if .guard == "degraded"
+           then {reason: .guardReason, firstFailedAt: .guardFirstFailedAt} else {} end)
+        | tojson)' "$marker" 2>/dev/null || true)"
+    pid="${out%%$'\t'*}"
+    result="${out#*$'\t'}"
+  fi
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    printf '%s\n' "$result"
+  else
+    printf '{"subcommand": "pane-guard", "paneId": "%s", "guard": "unconfirmed", "api": null, "opencodeVersion": null}\n' "$pane"
+  fi
+}
+
 case "$SUBCOMMAND" in
   install)   do_install ;;
   uninstall) do_uninstall ;;
   status)    do_status ;;
+  pane-guard) do_pane_guard ;;
   *)
     echo "{\"error\": \"Unknown subcommand: ${SUBCOMMAND}\"}" >&2
     exit 2

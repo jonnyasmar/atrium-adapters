@@ -112,6 +112,14 @@ jobs:
       - name: Validate opencode launch flags and reasoning-variant wrapper
         run: python3 adapters/opencode/tests/launch_test.py
 
+      - name: Validate opencode plugin session tags
+        run: node adapters/opencode/tests/plugin/session-tags.test.mjs
+
+      - name: Validate opencode plugin under the V1 and V2 plugin APIs
+        run: |
+          node adapters/opencode/tests/plugin/v2-definition.test.mjs
+          bash adapters/opencode/tests/plugin/pane-guard.test.sh
+
       - name: Validate Codex launch arguments and session discovery
         run: python3 -m unittest discover -s adapters/codex/tests -p '*_test.py'
 
@@ -153,6 +161,9 @@ jobs:
 
       - name: Validate Claude hook entry guards
         run: bash adapters/claude-code/tests/hook-entry/assert.sh
+
+      - name: Validate antigravity child-conversation routing
+        run: bash adapters/antigravity/tests/hook-entry/assert.sh
 
       - name: Validate codex, grok, cursor-agent and antigravity pane guards
         run: bash tests/hook-pane-guards.assert.sh

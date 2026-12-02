@@ -179,9 +179,14 @@ async function refuseCatastrophicCommand(
   tool: string | undefined,
   input: unknown,
 ): Promise<{ block: true; reason: string } | undefined> {
-  const shell = tool === "bash" ? "posix" : tool === "powershell" ? "powershell" : null;
-  const command = (input as { command?: unknown } | null)?.command;
-  if (!shell || typeof command !== "string") return undefined;
+  // Keyed on the payload, not the tool's name: an MCP shell server or a
+  // renamed shell tool carries its script in `command` or `cmd` too.
+  const shell = tool === "powershell" ? "powershell" : "posix";
+  const fields = (input ?? {}) as { command?: unknown; cmd?: unknown };
+  const command = [fields.command, fields.cmd].find(
+    (value): value is string => typeof value === "string" && value.trim().length > 0,
+  );
+  if (command === undefined) return undefined;
   const out = await runAtriumCapture(
     ["guard", "check", "--command", command, "--shell", shell, "--cwd", process.cwd(), "--format", "json"],
     undefined,

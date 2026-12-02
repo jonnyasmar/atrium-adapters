@@ -87,6 +87,32 @@ emit() {
 payload="$(cat 2>/dev/null || true)"
 log "$EVENT stdin=$(printf '%s' "$payload" | head -c 400)"
 
+# One jq pass for every field the branches below read. Empty values print as
+# "-" because `read` would otherwise collapse adjacent separators.
+IFS='|' read -r conv_id parent_id root_id inv idle <<EOF
+$(printf '%s' "$payload" | jq -r '[
+    (.conversationId // ""), (.parentConversationId // ""),
+    (.rootConversationId // ""), (.invocationNum // 0 | tostring),
+    (.fullyIdle // false | tostring)
+  ] | map(if . == "" then "-" else . end) | join("|")' 2>/dev/null || echo '-|-|-|0|false')
+EOF
+
+# A subagent (agy's built-in agent() calls, a workflow's workers) is a child
+# conversation in the same agy process, so it inherits this pane's
+# ATRIUM_PANE_ID. Its lifecycle is not the pane's: its fullyIdle Stop ended
+# the parent pane's turn while the parent was still waiting on it, and atrium
+# announced "Agent finished" for a pane that was still working
+# (atrium-issues#260). agy names the parent on every hook of a child
+# (HookArgsCommon parentConversationId / rootConversationId); the pane's own
+# conversation has neither, or names itself. Nothing from a child is emitted
+# for the pane; agy still gets its per-event answer and the command guard.
+is_child=0
+if { [ "$parent_id" != "-" ] && [ "$parent_id" != "$conv_id" ]; } \
+  || { [ "$root_id" != "-" ] && [ "$root_id" != "$conv_id" ]; }; then
+  is_child=1
+  log "$EVENT from child conversation $conv_id (parent=$parent_id root=$root_id): not routed to the pane"
+fi
+
 case "$EVENT" in
   pre-tool-use)
     # Catastrophic-command guard: `atrium guard check` prints agy's deny for a
@@ -100,7 +126,7 @@ case "$EVENT" in
         guard="$(printf '%s' "$payload" | "$CLI" guard check --adapter antigravity 2>/dev/null)" || true
         ;;
     esac
-    printf '%s' "$payload" | emit pre-tool-use
+    [ "$is_child" = 1 ] || printf '%s' "$payload" | emit pre-tool-use
     case "$guard" in
       "{"*)
         log "pre-tool-use refused by the guard"
@@ -112,7 +138,7 @@ case "$EVENT" in
     ;;
 
   post-tool-use)
-    printf '%s' "$payload" | emit post-tool-use
+    [ "$is_child" = 1 ] || printf '%s' "$payload" | emit post-tool-use
     printf '{}\n'
     ;;
 
@@ -121,7 +147,11 @@ case "$EVENT" in
     # produces several. session-start is idempotent atrium-side, but
     # user-prompt-submit means "new turn" and clears recentToolCalls —
     # emitting it on a continuation wipes tool history mid-turn.
-    inv="$(printf '%s' "$payload" | jq -r '.invocationNum // 0' 2>/dev/null || echo 0)"
+    # A child gets no pane context either: it is not the pane's agent.
+    if [ "$is_child" = 1 ]; then
+      printf '{}\n'
+      exit 0
+    fi
     printf '%s' "$payload" | emit session-start
     if [ "$inv" = "0" ] || [ "$inv" = "1" ]; then
       printf '%s' "$payload" | emit user-prompt-submit
@@ -140,9 +170,8 @@ case "$EVENT" in
     # Stop fires after every tool-execution sub-loop; only `fullyIdle`
     # marks the turn genuinely finished. Without the gate the activity
     # card bounces between active and waiting several times per turn.
-    idle="$(printf '%s' "$payload" | jq -r '.fullyIdle // false' 2>/dev/null || echo false)"
     log "stop fullyIdle=$idle"
-    if [ "$idle" = "true" ]; then
+    if [ "$idle" = "true" ] && [ "$is_child" = 0 ]; then
       printf '%s' "$payload" | emit stop
     fi
     printf '{}\n'
