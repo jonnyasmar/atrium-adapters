@@ -121,6 +121,94 @@ class ShellHookTrustLockTests(unittest.TestCase):
         self.assertIn('hook trust lock expired', result.stderr)
 
 
+def available_bashes():
+    """macOS ships bash 3.2 (no EPOCHREALTIME); Linux and Git Bash are newer."""
+    seen, found = set(), []
+    for candidate in ('/bin/bash', BASH, '/usr/bin/bash', '/opt/homebrew/bin/bash', '/usr/local/bin/bash'):
+        if candidate and os.path.exists(candidate) and os.path.realpath(candidate) not in seen:
+            seen.add(os.path.realpath(candidate))
+            found.append(candidate)
+    return found
+
+
+class ShellRecoveryBoundaryTests(unittest.TestCase):
+    """Never recover before the peers' precise ceilings, whatever the clock."""
+    # A fractional mtime: the shell sees whole seconds and must not floor them.
+    MTIME_MS = 1_700_000_000_900
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.lock = Path(temp.name) / 'config.toml.atrium-trust-lock'
+
+    def lock_at(self, mtime_ms, owner=None):
+        self.lock.mkdir()
+        if owner is not None:
+            (self.lock / 'owner.json').write_text(json.dumps(owner))
+        os.utime(self.lock, ns=(mtime_ms * 1_000_000, mtime_ms * 1_000_000))
+
+    def live_owner(self, created_ms):
+        return dict(pid=os.getpid(), startTime=lock_module.process_start(os.getpid()),
+                    nonce='live-owner', createdAt=created_ms)
+
+    def recover(self, now_ms, bash):
+        script = ('source "$1"; trust_lock_now_ms() { printf "%s\\n" "$NOW"; };'
+                  ' trust_lock_recover "$2"; if [ -d "$2" ]; then echo held; else echo retired; fi')
+        result = subprocess.run([bash, '-c', script, 'test', str(SHELL_LIB), str(self.lock)],
+                                env={**os.environ, 'NOW': str(now_ms)}, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.strip()
+
+    def check(self, cases):
+        for bash in available_bashes():
+            for label, mtime_ms, owner, now_ms, expected in cases:
+                with self.subTest(bash=bash, case=label):
+                    shutil.rmtree(self.lock, ignore_errors=True)
+                    self.lock_at(mtime_ms, owner(now_ms) if owner else None)
+                    self.assertEqual(self.recover(now_ms, bash), expected)
+
+    def test_age_ceiling_on_a_live_owner(self):
+        m, ceiling = self.MTIME_MS, lock_module.MAX_HOLD_MS
+        recent = lambda now: self.live_owner(now - 1000)
+        aligned = m - 900
+        self.check([
+            ('0.8 s below, mtime .900', m, recent, m + ceiling - 800, 'held'),
+            ('1 ms below', m, recent, m + ceiling - 1, 'held'),
+            ('at the boundary', m, recent, m + ceiling, 'held'),
+            ('1 s above', m, recent, m + ceiling + 1000, 'retired'),
+            ('1 ms below, whole-second mtime', aligned, recent, aligned + ceiling - 1, 'held'),
+            ('1 s above, whole-second mtime', aligned, recent, aligned + ceiling + 1000, 'retired'),
+        ])
+
+    def test_publication_grace_on_an_ownerless_lock(self):
+        m, grace = self.MTIME_MS, lock_module.PUBLICATION_MS
+        self.check([
+            ('0.8 s below, mtime .900', m, None, m + grace - 800, 'held'),
+            ('1 ms below', m, None, m + grace - 1, 'held'),
+            ('at the boundary', m, None, m + grace, 'held'),
+            ('1 s above', m, None, m + grace + 1000, 'retired'),
+        ])
+
+    def test_owner_created_at_ceiling_is_exact(self):
+        now, ceiling = self.MTIME_MS + 5000, lock_module.MAX_HOLD_MS
+        self.check([
+            ('1 ms below', self.MTIME_MS, lambda n: self.live_owner(n - ceiling + 1), now, 'held'),
+            ('at the boundary', self.MTIME_MS, lambda n: self.live_owner(n - ceiling), now, 'retired'),
+        ])
+
+    def test_clock_rounds_toward_the_safe_side(self):
+        # Plain readings never run ahead of real time; `ceil` never lags it.
+        for bash in available_bashes():
+            with self.subTest(bash=bash):
+                before = time.time_ns() // 1_000_000
+                result = subprocess.run([bash, '-c', 'source "$1"; trust_lock_now_ms; trust_lock_now_ms ceil',
+                                         'test', str(SHELL_LIB)], capture_output=True, text=True, timeout=15)
+                after = time.time_ns() // 1_000_000
+                floor_ms, ceil_ms = (int(v) for v in result.stdout.split())
+                self.assertLessEqual(floor_ms, after)
+                self.assertGreaterEqual(ceil_ms, before)
+
+
 class CodexInstallWithoutPythonTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
