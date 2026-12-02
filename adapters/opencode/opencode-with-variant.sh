@@ -45,4 +45,4 @@ if [ -n "$VARIANT" ] && [ -n "$MODEL" ] && [ -n "$AGENT" ] && command -v jq >/de
   fi
 fi
 
-exec opencode "$@"
+exec "$(dirname "${BASH_SOURCE[0]}")/opencode-standalone.sh" "$@"

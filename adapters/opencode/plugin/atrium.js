@@ -14,9 +14,17 @@
 // ATRIUM_HOOK_MARKER=atrium-runtime-hook
 
 import { spawn } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const ATRIUM_CLI = process.env.ATRIUM_CLI_PATH || "atrium";
 const ATRIUM_PANE_ID = process.env.ATRIUM_PANE_ID || "";
@@ -42,6 +50,68 @@ function debug(...parts) {
 }
 
 debug("atrium plugin loaded", { ATRIUM_ACTIVE, ATRIUM_CLI, ATRIUM_PANE_ID });
+
+// Proof the plugin loaded in this pane. A pane whose OpenCode silently skipped
+// the plugin (2.x rejecting a V1 definition, a bad config) has no guard, no
+// activity and no context, and writes nothing: `hooks.sh pane-guard` reads this
+// file, so "no marker" is "unguarded".
+// A marker whose process is still running belongs to a live pane, however old.
+function markerOwnerAlive(file) {
+  try {
+    const pid = JSON.parse(readFileSync(file, "utf8")).pid;
+    if (!Number.isInteger(pid) || pid <= 0) return false;
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err?.code === "EPERM"; // alive, owned by someone else
+  }
+}
+
+// Markers outlive their panes. At most once a day, a loading plugin drops the
+// ones untouched for two weeks whose process is gone (a pane open longer keeps
+// its marker), so `hooks.sh pane-guard` never walks the folder.
+function pruneMarkers(dir) {
+  const stamp = join(dir, ".pruned");
+  const now = Date.now();
+  try {
+    if (now - statSync(stamp).mtimeMs < 86_400_000) return;
+  } catch {
+    // No stamp yet: prune.
+  }
+  try {
+    for (const name of readdirSync(dir)) {
+      if (!name.endsWith(".json")) continue;
+      const file = join(dir, name);
+      if (now - statSync(file).mtimeMs > 14 * 86_400_000 && !markerOwnerAlive(file)) unlinkSync(file);
+    }
+    writeFileSync(stamp, "");
+  } catch (err) {
+    debug("marker prune failed", String(err));
+  }
+}
+
+let markerState = null;
+function writeLoadedMarker(api, opencodeVersion, guard = {}) {
+  if (!ATRIUM_ACTIVE) return;
+  if (!markerState || (api !== "unknown" && markerState.api !== api)) {
+    markerState = {
+      paneId: ATRIUM_PANE_ID,
+      api,
+      opencodeVersion: opencodeVersion ?? null,
+      pid: process.pid,
+      loadedAt: new Date().toISOString(),
+    };
+  }
+  Object.assign(markerState, guard);
+  try {
+    const dir = join(ATRIUM_DATA_DIR, "adapter-state", "opencode", "loaded");
+    mkdirSync(dir, { recursive: true });
+    pruneMarkers(dir);
+    writeFileSync(join(dir, `${ATRIUM_PANE_ID}.json`), JSON.stringify(markerState));
+  } catch (err) {
+    debug("loaded marker failed", String(err));
+  }
+}
 
 function stringify(value) {
   if (value == null) return "";
@@ -78,6 +148,8 @@ function emit(event, payload) {
     // A CLI that exits before reading the payload closes the pipe; the write
     // then fails with EPIPE, which must not take the agent down with it.
     child.stdin.on("error", (err) => debug("emit stdin", String(err)));
+    child.on("error", (err) => debug("emit spawn", String(err)));
+    child.on("exit", (code) => code && debug("emit exit", event, code));
     child.stdin.write(JSON.stringify(payload ?? {}));
     child.stdin.end();
     child.unref();
@@ -139,11 +211,79 @@ function runAtriumCapture(args, stdin, timeoutMs = 2500) {
 // the message. Runs in chat panes too (`opencode acp` loads this plugin) and
 // fails open: an atrium CLI from before `guard`, a timeout or unreadable
 // output all allow.
-async function refuseCatastrophicCommand(tool, args) {
-  if (tool !== "bash" || typeof args?.command !== "string") return;
-  const cwd = typeof args.workdir === "string" ? args.workdir : process.cwd();
+//
+// Keyed on the payload, never the tool's name: OpenCode 1.x calls its shell
+// tool `bash`, 2.x calls it `shell`, and an MCP shell server or a Code Mode
+// nested call arrives as `<server>_<tool>`. Any input with a string `command`
+// or `cmd` goes through the guard.
+// POSIX single-quote an argv word so a joined argv keeps its word boundaries:
+// ["bash","-c","rm -rf ~"] must reach the guard as `bash -c 'rm -rf ~'`.
+function shellQuote(word) {
+  return /^[A-Za-z0-9_\/.:=@%+,-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
+}
+
+function commandsOf(input) {
+  if (!input || typeof input !== "object") return [];
+  const found = [];
+  for (const key of ["command", "cmd"]) {
+    const v = input[key];
+    if (typeof v === "string" && v.length > 0) found.push(v);
+    else if (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string")) {
+      found.push(v.map(shellQuote).join(" "));
+    }
+  }
+  return found;
+}
+
+// The guard refuses a relative cwd it cannot judge by allowing, so the plugin
+// resolves one first: `~` and `~/x` to the home folder, anything else relative
+// against `base` (the plugin's location on 2.x, the process directory on 1.x).
+function absoluteCwd(cwd, base) {
+  let c = cwd;
+  if (c === "~") c = homedir();
+  else if (c.startsWith("~/") || (process.platform === "win32" && c.startsWith("~\\"))) {
+    // `~\` is a home shorthand only where `\` is a path separator.
+    c = join(homedir(), c.slice(2));
+  }
+  return resolve(base || process.cwd(), c);
+}
+
+// The guard fails open (an old CLI, a timeout, an unreadable answer all allow),
+// like the other adapters, but never silently: each failure is logged and the
+// pane's marker says `degraded`, which `hooks.sh pane-guard` reports.
+function guardFailed(reason, command) {
+  try {
+    appendFileSync(
+      DEBUG_LOG,
+      `[${new Date().toISOString()}] [pane=${ATRIUM_PANE_ID || "?"}] guard unavailable (allowed): ${reason}\n`,
+    );
+  } catch {
+    // Best-effort.
+  }
+  debug("guard unavailable for", command);
+  // Sticky for the process: the first failure's time and reason are kept.
+  if (markerState?.guard === "degraded") return;
+  writeLoadedMarker("unknown", null, {
+    guard: "degraded",
+    guardReason: `the command guard failed open at least once: ${reason}`,
+    guardFirstFailedAt: new Date().toISOString(),
+  });
+}
+
+async function refuseCatastrophicCommand(input, fallbackCwd) {
+  if (!ATRIUM_ACTIVE) return;
+  // Every command-like value is checked, so a payload carrying both `command`
+  // and `cmd` cannot hide a catastrophic one behind a harmless other. Each
+  // check asks the guard afresh: a verdict can depend on a script's contents,
+  // which may change between two calls with the same text.
+  for (const command of commandsOf(input)) await refuseOne(command, input, fallbackCwd);
+}
+
+async function refuseOne(command, input, fallbackCwd) {
+  const cwdField = input.workdir ?? input.cwd;
+  const cwd = absoluteCwd(typeof cwdField === "string" && cwdField ? cwdField : ".", fallbackCwd);
   const out = await runAtriumCapture(
-    ["guard", "check", "--command", args.command, "--cwd", cwd, "--format", "json"],
+    ["guard", "check", "--command", command, "--cwd", cwd, "--format", "json"],
     null,
     2000,
   );
@@ -151,10 +291,11 @@ async function refuseCatastrophicCommand(tool, args) {
   try {
     verdict = JSON.parse(out);
   } catch {
+    guardFailed(out.trim() ? "unreadable answer" : "no answer (old CLI, timeout or error)", command);
     return;
   }
   if (verdict?.verdict === "refuse" && typeof verdict.message === "string") {
-    debug("guard refused", args.command);
+    debug("guard refused", command);
     throw new Error(verdict.message);
   }
 }
@@ -295,6 +436,7 @@ function maybeCaptureAssistantText(event) {
 
 export const AtriumPlugin = async (_input, _options) => {
   debug("AtriumPlugin factory invoked");
+  writeLoadedMarker("v1", null);
   return {
     // ── Catch-all event bus. opencode emits session.created /
     // session.idle / session.deleted / session.error / message.updated /
@@ -329,11 +471,19 @@ export const AtriumPlugin = async (_input, _options) => {
           lastAssistantMessage = null;
           break;
         }
+        // Tagged with the session the event names, never `lastSessionId`:
+        // a child session's tool calls move `lastSessionId`, and atrium
+        // refuses a chat pane's events from a session it isn't running, so a
+        // parent's error Stop tagged with a child's id was dropped as the
+        // child's. An event that names no session goes untagged: atrium
+        // takes it as the pane's.
         case "session.deleted":
-          emit("session-end", { session_id: lastSessionId });
+          emit("session-end", {
+            session_id: event.properties?.info?.id ?? event.properties?.sessionID ?? null,
+          });
           break;
         case "session.error":
-          emit("stop", { session_id: lastSessionId, error: true });
+          emit("stop", { session_id: event.properties?.sessionID ?? null, error: true });
           break;
       }
     },
@@ -368,7 +518,7 @@ export const AtriumPlugin = async (_input, _options) => {
         tool_name: input?.tool,
         tool_input: stringify(output?.args),
       });
-      await refuseCatastrophicCommand(input?.tool, output?.args);
+      await refuseCatastrophicCommand(output?.args);
     },
     "tool.execute.after": async (input, output) => {
       if (input?.sessionID) lastSessionId = input.sessionID;
@@ -386,7 +536,7 @@ export const AtriumPlugin = async (_input, _options) => {
 
     // ── Permission flow.
     "permission.ask": async (input, _output) => {
-      emit("permission-request", { session_id: lastSessionId, permission: input });
+      emit("permission-request", { session_id: input?.sessionID ?? null, permission: input });
     },
 
     // ── Context injection. opencode has no return-based prompt hook, but
@@ -464,5 +614,197 @@ export const AtriumPlugin = async (_input, _options) => {
   };
 };
 
-// Some loaders prefer a default export. Provide it as an alias.
-export default AtriumPlugin;
+// ── OpenCode 2.x (V2 plugin API) ────────────────────────────────────────────
+// 2.x does not run a V1 plugin function: it wants a default-exported
+// definition with an `id` and a `setup(ctx)`, which registers hooks on the
+// domain that owns each operation. The V2 events carry their own `sessionID`,
+// so every emit is tagged with the session the event names (ATR-2610), never
+// a "last session" — a child session's tool calls would otherwise relabel its
+// parent's.
+
+// Per-session state, dropped on session.deleted.
+const v2Sessions = new Map();
+function v2State(sessionID) {
+  let st = v2Sessions.get(sessionID);
+  if (!st) {
+    st = {
+      started: false,
+      lastAssistantMessage: null,
+      sigilPrompt: null,
+      userPromptInject: false,
+      postToolInject: false,
+    };
+    v2Sessions.set(sessionID, st);
+  }
+  return st;
+}
+
+function v2SessionStart(sessionID) {
+  const st = v2State(sessionID);
+  if (st.started) return st;
+  st.started = true;
+  emit("session-start", { session_id: sessionID });
+  return st;
+}
+
+function v2OnEvent(event) {
+  const t = event?.type;
+  const d = event?.data ?? {};
+  if (typeof t !== "string") return;
+  const sid = d.sessionID ?? d.info?.id ?? null;
+  switch (t) {
+    case "session.created":
+      if (sid) v2SessionStart(sid);
+      break;
+    case "session.execution.started":
+      if (sid) v2SessionStart(sid);
+      break;
+    case "session.text.ended":
+      if (sid && typeof d.text === "string" && d.text.length > 0) {
+        v2State(sid).lastAssistantMessage = d.text;
+      }
+      break;
+    case "session.execution.succeeded":
+    case "session.execution.interrupted":
+    case "session.execution.failed": {
+      if (!sid) break;
+      const st = v2State(sid);
+      const payload = { session_id: sid, last_assistant_message: st.lastAssistantMessage };
+      if (t === "session.execution.failed") payload.error = true;
+      emit("stop", payload);
+      st.lastAssistantMessage = null;
+      break;
+    }
+    case "session.deleted":
+      emit("session-end", { session_id: sid });
+      if (sid) v2Sessions.delete(sid);
+      break;
+  }
+}
+
+async function v2Context(event) {
+  if (CHAT_SDK_HOOKS || !ATRIUM_ACTIVE || !Array.isArray(event?.system)) return;
+  const sid = event.sessionID;
+  const st = v2State(sid);
+  const push = (text) => {
+    if (text) event.system.push({ type: "text", text });
+  };
+  if (manifestCache == null) {
+    const m = await runAtriumCapture([
+      "skills",
+      "resolve-manifest",
+      "--pane-id",
+      ATRIUM_PANE_ID,
+      "--adapter",
+      "opencode",
+    ]);
+    if (m.trim()) manifestCache = m;
+  }
+  push(manifestCache);
+  const runCtx = await fetchPipelineContext("session-start", sid, event.model);
+  push(runCtx);
+  let upsCtx = "";
+  if (st.userPromptInject) {
+    st.userPromptInject = false;
+    upsCtx = await fetchPipelineContext("user-prompt-submit", sid, event.model);
+    push(upsCtx);
+  }
+  let postCtx = "";
+  if (st.postToolInject) {
+    st.postToolInject = false;
+    postCtx = await fetchPipelineContext("post-tool-use", sid, event.model);
+    push(postCtx);
+  }
+  let sigilCtx = "";
+  if (st.sigilPrompt != null) {
+    const p = st.sigilPrompt;
+    st.sigilPrompt = null;
+    const sigilOut = await runAtriumCapture(
+      ["skills", "resolve-prompt-sigils", "--pane-id", ATRIUM_PANE_ID, "--adapter", "opencode"],
+      JSON.stringify({ prompt: p }),
+    );
+    sigilCtx = parseAdditionalContext(sigilOut);
+    push(sigilCtx);
+  }
+  debug("context inject", {
+    manifest: Boolean(manifestCache),
+    runCommand: runCtx.length > 0,
+    userPromptSubmit: upsCtx.length > 0,
+    postToolUse: postCtx.length > 0,
+    sigils: sigilCtx.length > 0,
+  });
+}
+
+const AtriumV2 = {
+  id: "atrium",
+  async setup(ctx) {
+    // OpenCode 1.19 also calls `setup` on a default-exported definition, with
+    // a context that has no V2 domains (and it runs `server()` as well). Only a
+    // real 2.x context registers anything: otherwise the V1 hooks are the plugin.
+    if (typeof ctx?.tool?.hook !== "function" || typeof ctx?.session?.hook !== "function") {
+      debug("AtriumV2 setup skipped: not a 2.x context");
+      return;
+    }
+    const directory = ctx.location?.directory;
+    debug("AtriumV2 setup", { opencode: ctx.app?.version, directory });
+
+    // The guard: any tool whose input carries a command (the built-in `shell`,
+    // an MCP shell server, a Code Mode nested call), plus the shell itself.
+    await ctx.tool.hook("execute.before", async (event) => {
+      emit("pre-tool-use", {
+        session_id: event.sessionID,
+        tool_name: event.tool,
+        tool_input: stringify(event.input),
+      });
+      await refuseCatastrophicCommand(event.input, directory);
+    });
+    await ctx.tool.hook("execute.after", (event) => {
+      emit("post-tool-use", {
+        session_id: event.sessionID,
+        tool_name: event.tool,
+        tool_input: stringify(event.input),
+        tool_response: stringify(event.status === "error" ? event.error : event.result?.output),
+      });
+      v2State(event.sessionID).postToolInject = true;
+    });
+    await ctx.shell.hook("create.before", async (event) => {
+      await refuseCatastrophicCommand({ command: event.command, cwd: event.cwd }, directory);
+    });
+
+    await ctx.session.hook("prompt", (event) => {
+      const text = typeof event.prompt?.text === "string" ? event.prompt.text : "";
+      const st = v2SessionStart(event.sessionID);
+      emit("user-prompt-submit", { session_id: event.sessionID, user_prompt: text || null });
+      if (text) st.sigilPrompt = text;
+      st.userPromptInject = true;
+    });
+    await ctx.session.hook("context", v2Context);
+
+    // Only a decision that will prompt the user is a permission request.
+    await ctx.permission.hook("evaluate", (event) => {
+      if (event.effect !== "ask") return;
+      emit("permission-request", {
+        session_id: event.sessionID,
+        permission: { action: event.action, resources: event.resources },
+      });
+    });
+
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
+          v2OnEvent(event);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) debug("event stream ended", String(err));
+      }
+    })();
+    // Only now: a registration that threw above must not read as guarded.
+    writeLoadedMarker("v2", ctx.app?.version);
+    return () => controller.abort();
+  },
+};
+
+// V1 (1.x) reads `server()` (or the named/function export on releases before
+// 1.18.29); V2 (2.x) reads `id` + `setup()` and ignores `server()`.
+export default { ...AtriumV2, server: AtriumPlugin };

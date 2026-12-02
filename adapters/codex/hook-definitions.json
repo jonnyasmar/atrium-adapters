@@ -1,0 +1,623 @@
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit session-start --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section context 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section agent 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section director-rules 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section skills 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section projects 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/inject-context.sh session-start",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit session-end --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit pre-tool-use --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/inject-context.sh pre-tool-use",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -n \"${ATRIUM:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" guard check --adapter codex || exit 2",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/normalize-hook-payload.sh\" | \"${ATRIUM_CLI_PATH:-atrium}\" hook emit post-tool-use --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/inject-context.sh post-tool-use",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit stop --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || printf \"{}\\n\"; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || printf \"{}\\n\"; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit user-prompt-submit --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; printf \"{}\\n\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || printf \"{}\\n\"; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-prompt-sigils --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex 2>/dev/null || printf \"{}\\n\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/inject-context.sh user-prompt-submit",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit permission-request --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit pre-compact --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit post-compact --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit subagent-start --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit subagent-stop --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "definitions": [
+    {
+      "event": "SessionStart",
+      "eventName": "sessionStart",
+      "label": "session_start",
+      "group": {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit session-start --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:c3659e0359b0dd251f37a641c6cfad00110bb823575b9de9d3276eceef651fef",
+      "guard": false
+    },
+    {
+      "event": "SessionStart",
+      "eventName": "sessionStart",
+      "label": "session_start",
+      "group": {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section context 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:2e70593921ecbb69b74136d1987388b8329b9e1b54543ed6cfd8f532987f45aa",
+      "guard": false
+    },
+    {
+      "event": "SessionStart",
+      "eventName": "sessionStart",
+      "label": "session_start",
+      "group": {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section agent 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:89ec4c9ddf88330fe7659ca17cfabb5212b2c21685b81fe74a7d7c1a9922f7ed",
+      "guard": false
+    },
+    {
+      "event": "SessionStart",
+      "eventName": "sessionStart",
+      "label": "session_start",
+      "group": {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section director-rules 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:31e2d1a6dbba268a1cc8a6ab1968c4c13c4167b7184697e8ca50f888424fa2e5",
+      "guard": false
+    },
+    {
+      "event": "SessionStart",
+      "eventName": "sessionStart",
+      "label": "session_start",
+      "group": {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section skills 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:77f0b199b49cf51c5a7da1041f33ea986849a04f5604bb3ec88fae96dafb512c",
+      "guard": false
+    },
+    {
+      "event": "SessionStart",
+      "eventName": "sessionStart",
+      "label": "session_start",
+      "group": {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section projects 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:3e724af8182765758f319aeff096f22fe780af73e99ee97cc1e51ee6eee431b2",
+      "guard": false
+    },
+    {
+      "event": "SessionStart",
+      "eventName": "sessionStart",
+      "label": "session_start",
+      "group": {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/inject-context.sh session-start",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:23381bb63f8ad004445cf5b6a4c4addb578340ac96524bd3227d989f5e517868",
+      "guard": false
+    },
+    {
+      "event": "SessionEnd",
+      "eventName": "sessionEnd",
+      "label": "session_end",
+      "group": {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit session-end --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 3
+          }
+        ]
+      },
+      "hash": "sha256:33dba41272be0f4b87c504f0746fa6b5368c10dec0808149c01930723acb6fe5",
+      "guard": false
+    },
+    {
+      "event": "PreToolUse",
+      "eventName": "preToolUse",
+      "label": "pre_tool_use",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit pre-tool-use --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:b7aa78dc286d5a2810fdb70051b1755ad94d6cec6299e552db14be4ee61e24b7",
+      "guard": false
+    },
+    {
+      "event": "PreToolUse",
+      "eventName": "preToolUse",
+      "label": "pre_tool_use",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/inject-context.sh pre-tool-use",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:a6726e111035c2c189e0bf7aed3895f0d031e40412a8804c97e98276dfa80260",
+      "guard": false
+    },
+    {
+      "event": "PreToolUse",
+      "eventName": "preToolUse",
+      "label": "pre_tool_use",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -n \"${ATRIUM:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" guard check --adapter codex || exit 2",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:2af771b9033056a75ae4138deb060da7d8f1f951abee6d94267cff3492975305",
+      "guard": true
+    },
+    {
+      "event": "PostToolUse",
+      "eventName": "postToolUse",
+      "label": "post_tool_use",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/normalize-hook-payload.sh\" | \"${ATRIUM_CLI_PATH:-atrium}\" hook emit post-tool-use --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:d331f75ef3c679097c1ba6eae80f32474bc50c5b65b72d7e11a37f6be68b3b09",
+      "guard": false
+    },
+    {
+      "event": "PostToolUse",
+      "eventName": "postToolUse",
+      "label": "post_tool_use",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/inject-context.sh post-tool-use",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:96ae4f06fa2b92ffd60c79bf7fc60fe780ac5ab4ac10f046c80f1c0df86f1c5b",
+      "guard": false
+    },
+    {
+      "event": "Stop",
+      "eventName": "stop",
+      "label": "stop",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit stop --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:9e6191aaa097b8dde15482af02ff7a5628c9b7e680422dc4f3caa6ad2a1a1eb2",
+      "guard": false
+    },
+    {
+      "event": "UserPromptSubmit",
+      "eventName": "userPromptSubmit",
+      "label": "user_prompt_submit",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || printf \"{}\\n\"; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || printf \"{}\\n\"; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit user-prompt-submit --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; printf \"{}\\n\"; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:c9f09c40962374ecb0f032aa4bc6a1861985e62a863b3ade9983c4b432403fe5",
+      "guard": false
+    },
+    {
+      "event": "UserPromptSubmit",
+      "eventName": "userPromptSubmit",
+      "label": "user_prompt_submit",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || printf \"{}\\n\"; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-prompt-sigils --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex 2>/dev/null || printf \"{}\\n\"",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:dfbbca0b967017c36948e97e74a069dcb81e26d0de3319801c29dfe5f45d1aea",
+      "guard": false
+    },
+    {
+      "event": "UserPromptSubmit",
+      "eventName": "userPromptSubmit",
+      "label": "user_prompt_submit",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/codex/inject-context.sh user-prompt-submit",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:708a5b8e9a566a62a369933566f639ad6e4dac96962e19ddc83b8cf52f58ce39",
+      "guard": false
+    },
+    {
+      "event": "PermissionRequest",
+      "eventName": "permissionRequest",
+      "label": "permission_request",
+      "group": {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit permission-request --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:2fbcffb890180eac7ae0fddefec90d976e08b06d43fa00a87d1aeb0f309fe4a6",
+      "guard": false
+    },
+    {
+      "event": "PreCompact",
+      "eventName": "preCompact",
+      "label": "pre_compact",
+      "group": {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit pre-compact --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:4f31381fac4094b9915ca2806dab55983af92b17b8badceb3b6ce8978015c667",
+      "guard": false
+    },
+    {
+      "event": "PostCompact",
+      "eventName": "postCompact",
+      "label": "post_compact",
+      "group": {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit post-compact --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:58b37491008e326bcbf255ac8292e9d643aac786e51ee11639ad9d9ef9d37b16",
+      "guard": false
+    },
+    {
+      "event": "SubagentStart",
+      "eventName": "subagentStart",
+      "label": "subagent_start",
+      "group": {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit subagent-start --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:f583bf163e0154dab88e24b392e862c6b4c2a24976cf3a2b6111f8654db327e8",
+      "guard": false
+    },
+    {
+      "event": "SubagentStop",
+      "eventName": "subagentStop",
+      "label": "subagent_stop",
+      "group": {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM_PANE_ID:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" hook emit subagent-stop --adapter codex --pane-id \"${ATRIUM_PANE_ID:-}\" --json 2>/dev/null; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      "hash": "sha256:c716c751637597354bd5d6a7b69964e9af61543aed7dea37ffd9d5973f608dce",
+      "guard": false
+    }
+  ]
+}

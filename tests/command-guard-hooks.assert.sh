@@ -89,7 +89,11 @@ check() {
   expect "$label: refuses in a pane" "1|$deny|0" "$(run "$NEW_CLI" "$refuse" "$PANE" -- "$@")"
   expect "$label: refuses in a chat pane" "1|$deny|0" "$(run "$NEW_CLI" "$refuse" "$CHAT" -- "$@")"
   expect "$label: allows in a pane" "1|$normal|0" "$(run "$NEW_CLI" "$allow" "$PANE" -- "$@")"
-  expect "$label: an old CLI never blocks" "1|$normal|0" "$(run "$OLD_CLI" "$refuse" "$PANE" -- "$@")"
+  if [ "$adapter" = codex ]; then
+    expect "$label: an unavailable guard fails visibly" "1|$normal|2" "$(run "$OLD_CLI" "$refuse" "$PANE" -- "$@")"
+  else
+    expect "$label: an old CLI never blocks" "1|$normal|0" "$(run "$OLD_CLI" "$refuse" "$PANE" -- "$@")"
+  fi
   local outside
   outside="$(run "$NEW_CLI" "$refuse" "" -- "$@")"
   expect "$label: does nothing outside atrium" "0" "${outside%%|*}"
@@ -118,13 +122,13 @@ entry_checks() { # <adapter> <config> <jq> <matcher> <refuse> <allow>
 
 entry_checks claude-code .claude/settings.json \
   '.hooks.PreToolUse[] | {matcher, command: .hooks[].command} | select(.command | test("guard check"))' \
-  'Bash|PowerShell|Monitor' \
+  '.*' \
   '{"session_id":"s","cwd":"/tmp","tool_name":"Bash","tool_input":{"command":"atrium-guard-test-refuse"}}' \
   '{"session_id":"s","cwd":"/tmp","tool_name":"Bash","tool_input":{"command":"ls"}}'
 
 entry_checks codex .codex/hooks.json \
   '.hooks.PreToolUse[] | {matcher, command: .hooks[].command} | select(.command | test("guard check"))' \
-  'Bash' \
+  '.*' \
   '{"session_id":"s","cwd":"/tmp","tool_name":"Bash","tool_input":{"command":"atrium-guard-test-refuse"}}' \
   '{"session_id":"s","cwd":"/tmp","tool_name":"Bash","tool_input":{"command":"ls"}}'
 

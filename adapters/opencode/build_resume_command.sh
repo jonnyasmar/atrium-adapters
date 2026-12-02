@@ -16,6 +16,8 @@ FLAGS="${2:-"{}"}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WRAPPER="${SCRIPT_DIR}/opencode-with-variant.sh"
 [ -f "$WRAPPER" ] || WRAPPER=""
+STANDALONE="${SCRIPT_DIR}/opencode-standalone.sh"
+[ -f "$STANDALONE" ] || STANDALONE=""
 
 if ! command -v jq &>/dev/null; then
   ESCAPED_SESSION_ID="$(printf '%s' "$SESSION_ID" | sed 's/\\/\\\\/g; s/"/\\"/g')"
@@ -27,7 +29,7 @@ if ! printf '%s' "$FLAGS" | jq -e 'type == "object"' >/dev/null 2>&1; then
   FLAGS='{}'
 fi
 
-jq -nc --argjson flags "$FLAGS" --arg wrapper "$WRAPPER" --arg session "$SESSION_ID" '
+jq -nc --argjson flags "$FLAGS" --arg wrapper "$WRAPPER" --arg standalone "$STANDALONE" --arg session "$SESSION_ID" '
   def str($k): ($flags[$k] // "") | if type == "string" then . else "" end;
   def variant:
     str("effort") as $e
@@ -36,7 +38,9 @@ jq -nc --argjson flags "$FLAGS" --arg wrapper "$WRAPPER" --arg session "$SESSION
       then $e else "" end;
   def opencode_head:
     variant as $v
-    | if $v != "" then [("ATRIUM_OPENCODE_VARIANT=" + $v), $wrapper] else ["opencode"] end;
+    | if $v != "" then [("ATRIUM_OPENCODE_VARIANT=" + $v), $wrapper] 
+      elif $standalone != "" and ($standalone | test("\\s") | not) then [$standalone]
+      else ["opencode"] end;
   def model_agent_args:
     (if str("model") != "" then ["--model", str("model")] else [] end)
     + (if str("agent") != "" then ["--agent", str("agent")] else [] end);

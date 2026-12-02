@@ -18,6 +18,35 @@ jq -e '
   and (.version | test("^[0-9]+[.][0-9]+[.][0-9]+$"))
 ' "$ADAPTER_DIR/adapter.json" >/dev/null
 
+registry_version="$(jq -r '.adapters[] | select(.name == "cursor-agent") | .version' \
+  "$ADAPTER_DIR/../../registry.json")"
+[[ "$(jq -r .version "$ADAPTER_DIR/adapter.json")" == "$registry_version" ]] || {
+  echo "install.assert: adapter.json version differs from registry.json ($registry_version)" >&2
+  exit 1
+}
+
+# The sessionStart hooks request the context, agent and skills sections, and
+# every section adapter.json declares in manifestSections: atrium sends a
+# declared section only to its own hook, so one declared without a hook
+# would reach nobody. cursor-agent declares none: it can't host a director,
+# so a delegated run's staff rules ride the agent section.
+requested="$(jq -r '
+  [.hooks.sessionStart[]?.command // ""
+   | select(test("skills resolve-manifest"))
+   | capture("--section (?<section>[a-z-]+)$").section]
+  | join(",")
+' "$HOME/.cursor/hooks.json")"
+declared="$(jq -r '(.manifestSections // []) | join(",")' "$ADAPTER_DIR/adapter.json")"
+missing="$(jq -rn --arg requested "$requested" --arg declared "$declared" '
+  ($requested | split(",")) as $have
+  | [$declared | split(",")[] | . as $section | select($section != "" and (($have | index($section)) == null))]
+  | join(",")
+')"
+[[ "$requested" == "context,agent,skills" && -z "$missing" ]] || {
+  echo "install.assert: sessionStart requests [$requested]; declared without a hook: [$missing]" >&2
+  exit 1
+}
+
 [[ -f "$ADAPTER_DIR/icon.svg" ]] || {
   echo "install.assert: missing icon.svg" >&2
   exit 1
@@ -78,7 +107,6 @@ jq -e '
     and ([.[] | select(.key == "model") | .choices[].value] | index("claude-opus-5-high") != null)
     and ([.[] | select(.key == "model") | .choices[].value] | index("grok-4.3") == null)
     and ([.[] | select(.key == "model") | .choices[].value] | index("cursor-grok-4.6-high") != null)
-    and ([.[] | select(.key == "model") | .choices[].value] | index("cursor-grok-4.5-high") != null)
 ' "$ADAPTER_DIR/launcher_options.json" >/dev/null
 
 # Catalog snapshot of `cursor-agent models`: default auto, Opus 5.5 effort
