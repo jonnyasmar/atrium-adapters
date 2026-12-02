@@ -71,7 +71,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "db2e61dc0e2be880db40cd02eb54d8906bf9f3f49348b8596c62d0086d0475ee",
+      "contentSha256": "6c8aae485f34619df556ad5a290ef710cde7f16aa69fde45b653ae0f8958a062",
       "maxAppVersion": null
     },
     {
@@ -117,7 +117,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "d4163fda27fecc718f535d9f0ab9a5959094f750bc935d1a861d173e9d687a8f",
+      "contentSha256": "1dada6a5b5af6633736ea758ca1cecbef5974688a19427264eed0cd63c0c107c",
       "maxAppVersion": null
     },
     {
@@ -150,7 +150,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "498751e8a119900b97eb22ff6e799e7163f590afa58b7aac78d89690b02ccd31",
+      "contentSha256": "904df6f78ae1e5a81fb4dfca10fa8b5d130b2e21a77375a122de2fcb6b049157",
       "maxAppVersion": null
     },
     {
@@ -294,7 +294,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "1c4de6baa718f0cb4922d0cd96b6359c22e0a37b4e20635f7c241df1822c83c7",
+      "contentSha256": "723e7f79156b9036eba278019dcaa064f672a0fa5724d85e9127e22bbd5ea38c",
       "maxAppVersion": null
     },
     {
@@ -327,7 +327,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "66679055697b65d80aecff2d665ba349426941ef9ae99ec23ea71c7ac384183e",
+      "contentSha256": "4d63b6e8fb91f4c5582ebd25e1fa301bc9f2f73716c1d34abf012aecc2b3281c",
       "maxAppVersion": null
     },
     {
@@ -426,7 +426,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "e011268cfa902e6fdef15616761372e9837d398fc48c6eb7029be61b027ea69c",
+      "contentSha256": "bf6027287a1539137e2655b576b594512cf019f7f76a8b2e6a32e596a4863cd4",
       "maxAppVersion": null
     },
     {
@@ -498,7 +498,7 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "4d48ee837daa0cf7c86e6863b8d3f532d5f87459",
+    "commit": "8382c65f6da07d8928a97a295ab45f38af74916a",
     "sharedSha256": "ecd6e8b670c830f61def170d66cf852b1f99a023543679ff124b56d2412f80c9",
     "schemaSha256": "88ceea0112e9d85d0d3e2fe639e2f60793280f0be4a5207a01777c08f47ead90",
     "methodsSchemaSha256": "a7c2939121db2e948a6b5f1f0d3ed0df58de8930108845a789e95b33944c6060"
