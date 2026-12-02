@@ -98,7 +98,10 @@ trust_lock_recover() {
   before="$(trust_lock_stamp "$lock")" || return 0
   owner="$(trust_lock_read_owner "$lock")" || owner=""
   now="$(trust_lock_now_ms)"
-  age=$((now - ${before##* } * 1000))
+  # The stamp is whole seconds and the real mtime lies within the following
+  # second: take its end, so both ceilings can fire late but never before the
+  # peers' precise boundary. A floored `now` only errs late as well.
+  age=$((now - (${before##* } + 1) * 1000))
   if [ "$age" -ge "$TRUST_LOCK_MAX_HOLD_MS" ]; then
     stale=true
   elif [ -n "$owner" ]; then
