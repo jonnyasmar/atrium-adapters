@@ -41,14 +41,14 @@ EOF
 chmod +x "$TMP/atrium" "$TMP/old-atrium"
 CALLS="$TMP/calls"
 
-run() { # <adapter> <cli> <pane: yes|no> <tool> <command>
+run() { # <adapter> <cli> <pane: yes|no> <tool> <command> [field]
   local pane=()
   [ "$3" = yes ] && pane=(ATRIUM=1 ATRIUM_PANE_ID=pane-1)
   : >"$CALLS"
   env -i HOME="$TMP" PATH="/usr/bin:/bin:$(dirname "$(command -v node)")" CALLS="$CALLS" \
     ATRIUM_CLI_PATH="$TMP/$2" ATRIUM_PLUGIN_DEBUG=0 ATRIUM_PI_EXTENSION_DEBUG=0 \
     ATRIUM_OMP_EXTENSION_DEBUG=0 ${pane[@]+"${pane[@]}"} \
-    node "$ROOT/tests/plugin-command-guard-runner.mjs" "$1" "$4" "$5" 2>/dev/null
+    node "$ROOT/tests/plugin-command-guard-runner.mjs" "$1" "$4" "$5" ${6:+"$6"} 2>/dev/null
 }
 guard_calls() { grep -c '^guard check' "$CALLS" || true; }
 
@@ -62,8 +62,19 @@ for adapter in opencode pi omp; do
     "$(run "$adapter" old-atrium yes bash 'rm -rf ~ atrium-guard-test-refuse')"
   expect "$adapter: outside atrium it asks nothing" '{"outcome":"allowed"}|0' \
     "$(run "$adapter" atrium no bash 'rm -rf ~ atrium-guard-test-refuse')|$(guard_calls)"
-  expect "$adapter: a non-shell tool asks nothing" '{"outcome":"allowed"}|0' \
-    "$(run "$adapter" atrium yes read 'atrium-guard-test-refuse')|$(guard_calls)"
+  # Guarded by payload, not tool name: OpenCode 2.x calls its shell tool
+  # `shell`, and an MCP shell server or a Code Mode nested call is
+  # `<server>_<tool>` (ATR-2626 for pi and omp).
+  for tool in shell probe_run_shell execute; do
+    expect "$adapter: tool '$tool' carrying a command is guarded" \
+      '{"outcome":"refused","reason":"refused by the guard"}' \
+      "$(run "$adapter" atrium yes "$tool" 'rm -rf ~ atrium-guard-test-refuse')"
+  done
+  expect "$adapter: a \`cmd\` input is guarded too" \
+    '{"outcome":"refused","reason":"refused by the guard"}' \
+    "$(run "$adapter" atrium yes exec_command 'rm -rf ~ atrium-guard-test-refuse' cmd)"
+  expect "$adapter: a tool whose input has no command asks nothing" '{"outcome":"allowed"}|0' \
+    "$(run "$adapter" atrium yes read 'atrium-guard-test-refuse' filePath)|$(guard_calls)"
 done
 expect "pi: a powershell command goes to the guard as PowerShell" "1" \
   "$(run pi atrium yes powershell 'Remove-Item -Recurse C:\' >/dev/null; grep -c -- '--shell powershell' "$CALLS" || true)"
