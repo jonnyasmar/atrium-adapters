@@ -5,10 +5,11 @@
   "description": "Cognition's Devin CLI coding agent (local + cloud ACP)",
   "accent": "#22c55e",
   "binary": "devin",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "updateCommand": [
-    "devin",
-    "update"
+    "bash",
+    "-c",
+    "set -o pipefail; d=\"${XDG_DATA_HOME:-$HOME/.local/share}/devin/cli/_versions/current/distribution\"; if [ -f \"$d\" ] && [ \"$(cat \"$d\")\" != curl-bash ]; then exec devin update; fi; curl -fsSL https://cli.devin.ai/install.sh | bash"
   ],
   "icon": "icon.svg",
   "skillInstallPath": "~/.config/devin/skills/atrium/SKILL.md",
