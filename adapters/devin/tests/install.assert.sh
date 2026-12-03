@@ -64,4 +64,23 @@ grep -q 'hook emit' "$ADAPTER_DIR/devin-hook.sh"
 grep -q -- '--pane-id "$ATRIUM_PANE_ID"' "$ADAPTER_DIR/devin-hook.sh"
 grep -q 'ATRIUM_CHAT_SDK_HOOKS' "$ADAPTER_DIR/devin-hook.sh"
 
+# `devin update` needs a TTY and exits 130 headless; updateCommand must run the
+# installer instead, with stdin closed like atrium's runner.
+UPD_TMP="$(mktemp -d)"
+trap 'rm -rf "${UPD_TMP:?}"' EXIT
+mkdir -p "$UPD_TMP/bin"
+printf '#!/bin/sh\necho "devin-update-called" >> "%s/log"; exit 130\n' "$UPD_TMP" >"$UPD_TMP/bin/devin"
+printf '#!/bin/sh\necho "curl $*" >> "%s/log"; echo "echo installer-ran >> %s/log"\n' "$UPD_TMP" "$UPD_TMP" >"$UPD_TMP/bin/curl"
+chmod +x "$UPD_TMP/bin/devin" "$UPD_TMP/bin/curl"
+upd=()
+while IFS= read -r a; do upd+=("$a"); done < <(jq -r '.updateCommand[]' "$ADAPTER_DIR/adapter.json")
+PATH="$UPD_TMP/bin:$PATH" XDG_DATA_HOME="$UPD_TMP/data" HOME="$UPD_TMP/home" "${upd[@]}" </dev/null >/dev/null 2>&1 || {
+  echo "install.assert: updateCommand failed headless" >&2
+  exit 1
+}
+grep -Fq 'cli.devin.ai/install.sh' "$UPD_TMP/log" && grep -Fq installer-ran "$UPD_TMP/log" && ! grep -Fq devin-update-called "$UPD_TMP/log" || {
+  echo "install.assert: updateCommand must run the install script, not bare 'devin update'" >&2
+  exit 1
+}
+
 exit 0

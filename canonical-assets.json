@@ -6,13 +6,13 @@
       "remotePath": "adapters/shared/atrium-context.md",
       "target": "atrium-home",
       "destName": "atrium-context.md",
-      "sha256": "6bd58e92ecc75e897683a35d90962b8e044a2d77915599d76b6af33749e045b9"
+      "sha256": "3851f474f35efaf9690effc8989e875d261848d0930426e218016ccef33632d2"
     },
     {
       "id": "atrium-skill",
       "remotePath": "skills/atrium/SKILL.md",
       "target": "adapter-skill",
-      "sha256": "ae694bc4eccdfe9f2dcc70fe37d4a0b1f55639ea6c3241dcbb05a1d45c8f07da"
+      "sha256": "a9cdf7dc350b54971fef3d94d4e6985f5f7a4e96b1a42acc3734bc77dcfa2cea"
     },
     {
       "id": "atrium-skill-session-worktree-move",

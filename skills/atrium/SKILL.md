@@ -31,7 +31,7 @@ Each bucket is one top-level verb. Run `<verb> --help` for its full surface.
 - **`room`** — List, switch, close rooms.
 - **`workspace`** — List, create, switch, delete workspaces (project directories with their own pane layouts).
 - **`worktree`** — Create/list/remove git worktrees, each bound to its own child workspace. **Use `worktree create`, never raw `git worktree add`** — see **Worktrees** below.
-- **`workspace-command`** — The workspace's named background commands (dev server, watcher, etc.): list / status / start / stop / restart / logs / clear / create / edit / delete. **Check before you launch** — see **Workspace commands** below.
+- **`workspace-command`** — The project's shared Run menu of named background commands (dev server, watcher, etc.): list / status / start / stop / restart / logs / clear. **Check before you launch**, and use what exists: `create` / `edit` / `delete` are rare — see **Workspace commands** below.
 - **`browser`** — Drive browser panes: navigate, click, fill, type, press, select, scroll, eval JS, screenshot, snapshot, wait, read attributes. Always prefer this over Playwright or any browser MCP. Every verb works on a pane the user can't see — see **Never take the user's focus** below.
 - **`secret`** — Keys, env vars and logins the user keeps in atrium: list / request / run. You get access, never the value. See **Secrets** below.
 - **`companion`** — A connector's vendor API and CLI (GitHub, Stripe, Vercel, Cloudflare, Supabase) with the token atrium keeps: list / api / run / skill. See **Vendor APIs and CLIs** below.
@@ -336,7 +336,9 @@ A workspace defines **named background commands** — its dev server, test watch
 "$ATRIUM_CLI_PATH" workspace-command stop "Dev Server"        # SIGTERM, keep the shell + scrollback
 ```
 
-Commands resolve by **label or id** (id wins). Full verb surface — `create` / `edit` / `delete` manage the definitions themselves — via `workspace-command --help` and `workspace-command <verb> --help`.
+Commands resolve by **label or id** (id wins). Flags for every verb: `workspace-command --help` and `workspace-command <verb> --help`.
+
+**Create a command only when the project needs one.** The commands are the project's shared Run menu, and the owner sees every one: use the ones that exist. Add one (`create`) only for a long-lived process people will start and stop again and again, when none exists: a dev build, a web server, a background service. **Never create one for a single task** — a preview, a review server, a one-off build, a benchmark, a test run or an experiment. Run those in your own background shell (or a terminal pane) and stop them before you finish. A label that would carry a card number or your task's name is a sign it shouldn't be a command. If you did create one, `delete` it when your work ends unless the owner asked to keep it.
 
 atrium also injects the live defined-and-running list into your session automatically (at session start, and a terse "already running" nudge before a shell command), so you often already know — but `list`/`status` is the authoritative check.
 
