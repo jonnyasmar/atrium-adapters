@@ -82,7 +82,7 @@
       "remotePath": "skills/atrium/references/hq.md",
       "target": "adapter-skill-reference",
       "destName": "hq.md",
-      "sha256": "995eda283eaac279368dcf04d2d7d7c3d983bda2238897fecac6ecbd9fbe0478"
+      "sha256": "04d69c0d1c8e559fd4168f60c4fe9fdfb6b270c2e6686ef965fa718d1edea17d"
     },
     {
       "id": "atrium-skill-dashboard-design",

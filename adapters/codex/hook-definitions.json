@@ -3,7 +3,7 @@
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -13,7 +13,7 @@
         ]
       },
       {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -23,7 +23,7 @@
         ]
       },
       {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -33,7 +33,7 @@
         ]
       },
       {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -43,7 +43,7 @@
         ]
       },
       {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -53,7 +53,7 @@
         ]
       },
       {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -63,7 +63,7 @@
         ]
       },
       {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -250,7 +250,7 @@
       "eventName": "sessionStart",
       "label": "session_start",
       "group": {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -259,7 +259,7 @@
           }
         ]
       },
-      "hash": "sha256:c3659e0359b0dd251f37a641c6cfad00110bb823575b9de9d3276eceef651fef",
+      "hash": "sha256:af439ccc17f3a51f025d3980ad6ecf41e01d039345f6b342b0ec5a4e79f9cf6f",
       "guard": false
     },
     {
@@ -267,7 +267,7 @@
       "eventName": "sessionStart",
       "label": "session_start",
       "group": {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -276,7 +276,7 @@
           }
         ]
       },
-      "hash": "sha256:2e70593921ecbb69b74136d1987388b8329b9e1b54543ed6cfd8f532987f45aa",
+      "hash": "sha256:f29abfbb3af221c907fcf8cb73052d03bdc38620c7164ef421eb9d2c8fdde18f",
       "guard": false
     },
     {
@@ -284,7 +284,7 @@
       "eventName": "sessionStart",
       "label": "session_start",
       "group": {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -293,7 +293,7 @@
           }
         ]
       },
-      "hash": "sha256:89ec4c9ddf88330fe7659ca17cfabb5212b2c21685b81fe74a7d7c1a9922f7ed",
+      "hash": "sha256:58b9bbeeaa6143b006ef3b1cfa31e47d9985ef650b4e708f5c8263f2fe056b50",
       "guard": false
     },
     {
@@ -301,7 +301,7 @@
       "eventName": "sessionStart",
       "label": "session_start",
       "group": {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -310,7 +310,7 @@
           }
         ]
       },
-      "hash": "sha256:31e2d1a6dbba268a1cc8a6ab1968c4c13c4167b7184697e8ca50f888424fa2e5",
+      "hash": "sha256:e86b937a3590cfcad716227a9292c05aec4e5d8110100427301867dd4eb1d644",
       "guard": false
     },
     {
@@ -318,7 +318,7 @@
       "eventName": "sessionStart",
       "label": "session_start",
       "group": {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -327,7 +327,7 @@
           }
         ]
       },
-      "hash": "sha256:77f0b199b49cf51c5a7da1041f33ea986849a04f5604bb3ec88fae96dafb512c",
+      "hash": "sha256:20f82ffa0801db5afd60b75966fe6b354f84296bff2cb8377acac8b63d296dbb",
       "guard": false
     },
     {
@@ -335,7 +335,7 @@
       "eventName": "sessionStart",
       "label": "session_start",
       "group": {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -344,7 +344,7 @@
           }
         ]
       },
-      "hash": "sha256:3e724af8182765758f319aeff096f22fe780af73e99ee97cc1e51ee6eee431b2",
+      "hash": "sha256:3eb5ea1ba766b0a914230c35293261beded6d408ed3a6705f03f783964cbc8c3",
       "guard": false
     },
     {
@@ -352,7 +352,7 @@
       "eventName": "sessionStart",
       "label": "session_start",
       "group": {
-        "matcher": "startup|resume",
+        "matcher": "startup|resume|clear|new",
         "hooks": [
           {
             "type": "command",
@@ -361,7 +361,7 @@
           }
         ]
       },
-      "hash": "sha256:23381bb63f8ad004445cf5b6a4c4addb578340ac96524bd3227d989f5e517868",
+      "hash": "sha256:94aa6a79332ae7f4e21b96a3d5d333021d6c483e688b7e1c8fbd905f814d4512",
       "guard": false
     },
     {

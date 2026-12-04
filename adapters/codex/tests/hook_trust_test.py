@@ -1,5 +1,7 @@
 import os
 import json
+import re
+import hashlib
 from pathlib import Path
 import subprocess
 import sys
@@ -9,6 +11,18 @@ import unittest
 ADAPTER = Path(__file__).resolve().parents[1]
 
 class HookTrustTests(unittest.TestCase):
+    def test_new_and_clear_start_hooks_are_installed_with_matching_trust_hashes(self):
+        manifest = json.loads((ADAPTER / 'hook-definitions.json').read_text())
+        for group in manifest['hooks']['SessionStart']:
+            for source in ['startup', 'resume', 'clear', 'new']:
+                self.assertIsNotNone(re.fullmatch(group['matcher'], source), source)
+            definition = next(d for d in manifest['definitions'] if d['event'] == 'SessionStart' and d['group'] == group)
+            hook = group['hooks'][0]
+            identity = {'event_name': definition['label'], 'matcher': group['matcher'],
+                        'hooks': [{'type': 'command', 'command': hook['command'], 'async': False, 'timeout': hook['timeout']}]}
+            digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+            self.assertEqual(definition['hash'], 'sha256:' + digest)
+
     def test_upgrade_and_temporary_revocation_preserve_disables(self):
         manifest = json.loads((ADAPTER / 'hook-definitions.json').read_text())
         guard = next(d for d in manifest['definitions'] if 'guard check' in d['group']['hooks'][0]['command'])
