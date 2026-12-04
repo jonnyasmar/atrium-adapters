@@ -76,6 +76,7 @@ response="$(curl -fsS \
   --connect-timeout 1 \
   -X POST \
   -H "Content-Type: application/json" \
+  -H "X-Atrium-Message-Context: 1" \
   -H "X-Atrium-Pane-Id: ${ATRIUM_PANE_ID:-}" \
   --data-binary "$payload" \
   "http://127.0.0.1:${port}/api/adapter/codex/${EVENT}" 2>/dev/null || true)"
@@ -95,5 +96,13 @@ case "$EVENT" in
   post-tool-use) hook_event_name="PostToolUse" ;;
 esac
 jq -n --arg name "$hook_event_name" --arg ctx "$context" \
-  '{hookSpecificOutput: {hookEventName: $name, additionalContext: $ctx}}'
+  '{hookSpecificOutput: {hookEventName: $name, additionalContext: $ctx}}' || exit 0
+# Only settle after the native envelope reached stdout. An interrupted hook
+# retains an uncertain receipt and is never automatically replayed.
+receipt="$(printf '%s' "$response" | jq -c '.atriumMessageReceipt // empty' 2>/dev/null || true)"
+if [ -n "$receipt" ]; then
+  curl -fsS --max-time 1 --connect-timeout 1 -X POST \
+    -H "Content-Type: application/json" --data-binary "$receipt" \
+    "http://127.0.0.1:${port}/api/terminal-message-receipt" >/dev/null 2>&1 || true
+fi
 exit 0

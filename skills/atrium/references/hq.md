@@ -170,6 +170,13 @@ How a turn in your main chat gets its initiative; the first that applies wins:
 5. The marker, below.
 6. A background match after the turn, only when it is sure. Otherwise the turn stays in Main.
 
+That files the turn: your reply. New work you make in it (a hand-off, a card, an ask, a page) is filed by what it is about, never just because of when you made it:
+
+- `--initiative ATR-n` wins; `--initiative none` files it nowhere.
+- Derived work follows its source: a review follows the card it reviews, and a staff member's follow-up cards and commits follow their card.
+- Work you don't name is filed with the turn only when the room or your marker filed it (or the owner's correction), and no report or owner message has arrived mid-turn since. A turn filed by a report, an earlier action or the background match leaves it unfiled, with that initiative noted as its likely home. You often react to several reports and an owner message in one turn, and the next thing you make is rarely about the report that woke you.
+- `task delegate` and `task create` answer with a `filed` line ("Filed under iPhone Duo (ATR-2787): review of ATR-2807.", or "Not filed: no initiative named. Likely ..."). An ask is told to your next turn the same way. Fix a miss at once with `atrium initiative link`.
+
 ### The marker
 
 The first line you write in the turn, alone, before any other text (even "Let me check."), in exactly one of these forms:
@@ -217,7 +224,7 @@ The first line you write in the turn, alone, before any other text (even "Let me
 - `later` puts it away until a time (RFC 3339, or `+2h`, `+3d`, `+1w`) or until it's resumed; `resume` brings it back, and so does a message from the owner in its room.
 - `release` stops the card being an initiative; the card and what was filed under it stay.
 - `list` is a page by last activity, every director's unless you name one (at most 40; `--state` defaults to `active`). `show` gives its line, its card and the first page of each kind filed under it.
-- `task delegate`, `note new`, `browser open` and `hq side-chat start` take `--initiative ATR-n` to file what they make under one (it files the turn too).
+- `task delegate`, `note new`, `browser open` and `hq side-chat start` take `--initiative ATR-n` to file what they make under one (it files the turn too), or `--initiative none` to file it nowhere.
 - What you open to show the owner (`browser open`, `note open`) appears where they are looking: the room they are in when they're looking at you, else its own initiative's room, or Main when unfiled, without taking focus. You don't choose the room.
 
 ### Day-one proposal

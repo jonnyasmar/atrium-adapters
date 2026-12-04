@@ -172,6 +172,7 @@ jobs:
         run: |
           bash tests/windows-hook-commands.assert.sh
           bash tests/notebook-hook.assert.sh
+          python3 tests/terminal-message-context.py
 
       - name: Validate the catastrophic-command guard hooks
         run: |

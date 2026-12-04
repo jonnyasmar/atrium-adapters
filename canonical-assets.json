@@ -82,7 +82,7 @@
       "remotePath": "skills/atrium/references/hq.md",
       "target": "adapter-skill-reference",
       "destName": "hq.md",
-      "sha256": "995eda283eaac279368dcf04d2d7d7c3d983bda2238897fecac6ecbd9fbe0478"
+      "sha256": "04d69c0d1c8e559fd4168f60c4fe9fdfb6b270c2e6686ef965fa718d1edea17d"
     },
     {
       "id": "atrium-skill-dashboard-design",
@@ -129,7 +129,7 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "cd86ab581edef73cd225ff431826a516b4444775",
-    "generation": 130
+    "commit": "70c74e1e5d875bab059dc51e09a4d3d08be08766",
+    "generation": 131
   }
 }
