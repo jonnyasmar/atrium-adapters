@@ -12,7 +12,7 @@
       "id": "atrium-skill",
       "remotePath": "skills/atrium/SKILL.md",
       "target": "adapter-skill",
-      "sha256": "a9cdf7dc350b54971fef3d94d4e6985f5f7a4e96b1a42acc3734bc77dcfa2cea"
+      "sha256": "fbaa3faf79175e5647c04456c3f7a77b619eb337de03e130d8daff96a6642156"
     },
     {
       "id": "atrium-skill-session-worktree-move",
