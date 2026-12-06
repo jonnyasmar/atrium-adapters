@@ -40,7 +40,7 @@
       "remotePath": "skills/atrium/references/chat-html-pages.md",
       "target": "adapter-skill-reference",
       "destName": "chat-html-pages.md",
-      "sha256": "6a187776ed2c03a0fb04127cfe56f138d0021b132c5dcc58b0e6092edc83f4db"
+      "sha256": "8561b15e916b032ab95867bf7af42211b5b21b846ff3ba2b77d726a11a90f155"
     },
     {
       "id": "atrium-skill-capture",
@@ -82,7 +82,7 @@
       "remotePath": "skills/atrium/references/hq.md",
       "target": "adapter-skill-reference",
       "destName": "hq.md",
-      "sha256": "04d69c0d1c8e559fd4168f60c4fe9fdfb6b270c2e6686ef965fa718d1edea17d"
+      "sha256": "ee3d86dc4b2f97fd94845e1f0719fcac2265ebf14a34b1dfd89ed3c43dcbffd7"
     },
     {
       "id": "atrium-skill-dashboard-design",
@@ -129,7 +129,7 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "70c74e1e5d875bab059dc51e09a4d3d08be08766",
-    "generation": 131
+    "commit": "f3752ec4ad21e62978bdf2f75c7459719efad7ea",
+    "generation": 132
   }
 }
