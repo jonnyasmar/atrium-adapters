@@ -12,7 +12,7 @@
       "id": "atrium-skill",
       "remotePath": "skills/atrium/SKILL.md",
       "target": "adapter-skill",
-      "sha256": "fbaa3faf79175e5647c04456c3f7a77b619eb337de03e130d8daff96a6642156"
+      "sha256": "fa86236d1ed6462c5c851c17089ce2f411b19af723c4efdc8f3a89ddffc2956e"
     },
     {
       "id": "atrium-skill-session-worktree-move",
@@ -33,14 +33,14 @@
       "remotePath": "skills/atrium/references/chat-canvas-fence.md",
       "target": "adapter-skill-reference",
       "destName": "chat-canvas-fence.md",
-      "sha256": "2e1f9f4160fbc33e8652bfdb7b8430a4ed350d5723f716ae459f2fd22fb2dc8f"
+      "sha256": "5dc2ac6048f09b2a7c605d753ba260c7f936b2e642b434d845e7b6347818b3dd"
     },
     {
       "id": "atrium-skill-chat-html-pages",
       "remotePath": "skills/atrium/references/chat-html-pages.md",
       "target": "adapter-skill-reference",
       "destName": "chat-html-pages.md",
-      "sha256": "bd6c144c4402557f67e4b0cf9381f9b35eb4144fba91347784d7c17102c3826f"
+      "sha256": "49cb289e2a30b3ab7105e199ab91dae1159dff5c6079cf922c02e218406f6423"
     },
     {
       "id": "atrium-skill-capture",
@@ -82,7 +82,7 @@
       "remotePath": "skills/atrium/references/hq.md",
       "target": "adapter-skill-reference",
       "destName": "hq.md",
-      "sha256": "ee3d86dc4b2f97fd94845e1f0719fcac2265ebf14a34b1dfd89ed3c43dcbffd7"
+      "sha256": "8964330e75a23650def12d449603f116c912f897b67c7474defd230dcaf68d79"
     },
     {
       "id": "atrium-skill-dashboard-design",
@@ -129,7 +129,7 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "844b0f21549b5d9ca461d349a185ef7cbc1e3bb6",
-    "generation": 136
+    "commit": "a1403341f75e0566138269f1121f61f27d4dfcda",
+    "generation": 137
   }
 }

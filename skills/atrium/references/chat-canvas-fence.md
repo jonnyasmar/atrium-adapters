@@ -212,6 +212,29 @@ The same two custom actions as notes (`send_to_agent`, `atrium_command`), with o
 
 A plain list of questions (a title, the question, a few options, your pick) uses the canvas's `Question` elements. Mark parts with `"ask"` when a question needs your own layout: pictures to choose between, a slider beside a chart, several fields that belong together. Put `"ask"` beside the `type` of the element that holds each question: one part per decision, holding its text, its fields and its own send buttons.
 
+**Show the Why, don't just tell it.** A `Question`'s `why` is its reasoning in words (300 characters or fewer). Its children are the Why's visuals: any display elements (a metric row, a chart, a small table, `Tabs` of them), drawn in the same folded Why under the words wherever the desktop draws the form. Use them when a number or a trend makes the case better than a sentence. Keep them small: one row of metrics or one chart is usually enough. Where the canvas isn't at hand (a sidebar flyout away from the chat), the desktop says each visual in a text line, so give charts a `title` and tables a `caption`. The phone doesn't show a Why's visuals yet, so keep the reason in `why` too. The form's limits still hold: the question under 140 characters, option details at most 90, at most five questions per form.
+
+```json
+"grace": {
+  "type": "Question",
+  "props": {
+    "title": "Grace period",
+    "question": "Raise the stall grace period to 10 minutes?",
+    "why": "Stalls doubled this week, mostly long builds.",
+    "options": [
+      { "value": "10", "label": "10 minutes", "detail": "Fewer false stalls" },
+      { "value": "5", "label": "Keep 5", "detail": "Catches real hangs sooner" }
+    ],
+    "pick": "10"
+  },
+  "children": ["graceRow", "graceChart"]
+},
+"graceRow": { "type": "Grid", "props": { "minColumnWidth": 140 }, "children": ["graceP95", "graceStalls"] },
+"graceP95": { "type": "Metric", "props": { "label": "p95 build", "value": 7.4, "suffix": " min" } },
+"graceStalls": { "type": "Metric", "props": { "label": "Stalls", "value": 14, "change": "+100%" } },
+"graceChart": { "type": "BarGraph", "props": { "title": "Stalls by day", "data": [{ "name": "Mon", "stalls": 1 }, { "name": "Tue", "stalls": 4 }] } }
+```
+
 ```json
 "store": {
   "type": "Stack",

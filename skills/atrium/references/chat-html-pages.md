@@ -54,6 +54,7 @@ Defaults are at zero specificity: `html, body` have no margin, a transparent bac
 
 - **Transparent page.** Don't paint `html`/`body`. The page sits on the chat's own surface.
 - **Fluid width.** The page is shown at whatever width the chat column has, from about 360 px on a phone to about 1000 px. No fixed page widths, no horizontal scrolling. Use `max-width` plus percentages, flex or grid. `preview` and `publish` warn when the content is wider than the column.
+- **Works on a phone, opened or inline.** The owner often reads on a phone, pages opened with `html open` included. At 390 px wide, sticky or fixed chrome (a toolbar, a scene switcher) fits one short row or scrolls away; only content meant to scroll sideways does, in its own box (a wide table, code, a desktop-size mock frame); tap targets are at least 44 px. Before you hand a page back, preview it with `--width 390` and look at the PNG.
 - **Fixed heights for charts.** Give SVG/canvas charts an explicit pixel height (`height: 240px`), not one derived from the viewport.
 - **No `100vh` / `100dvh`.** The frame sizes itself to your content; viewport-relative heights have nothing sensible to resolve against.
 - **No outer card or banner.** The transcript already frames the page with its title.
@@ -120,7 +121,7 @@ A page can ask the user questions and keep its own layout: mark them on your mar
 
 ## Pages that wait to be seen
 
-For a page the user should look at but not answer, such as a draft to read or a before-and-after, publish it with `--check`: `"$ATRIUM_CLI_PATH" html publish /tmp/notes.html --title "Release notes draft" --check`.
+For a page the user should look at but not answer, such as a draft to read or a before-and-after, publish it with `--check`, and say what to look at with `--look-for` (one line, at most 140 characters, shown on the item; without it the item takes the first line of your reply, else the page's title): `"$ATRIUM_CLI_PATH" html publish /tmp/notes.html --title "Release notes draft" --check --look-for "Is the breaking-changes section clear?"`.
 
 It waits in Needs you as "Check the page". It settles once the user has looked at it: opened it, or had it on screen for a couple of seconds. Many waiting pages can be cleared at once with Mark all seen. You're told when they've looked at it. A page that marks questions already waits for its answers, so `--check` is ignored there.
 

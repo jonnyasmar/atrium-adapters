@@ -5,18 +5,22 @@ atrium's director and staff rules say what to do and name the command for it. Th
 ## Delegating
 
 ```bash
-"$ATRIUM_CLI_PATH" task delegate --title "<title>" --brief "<goal, context, constraints, what done looks like>" (--to <staff-slug> | --adapter <name>) \
+"$ATRIUM_CLI_PATH" task delegate --title "<title>" --brief "<goal, context, constraints, what done looks like>" (--to <staff-slug> | --adapter <name> | --intern) \
   [--project <project>] [--path <subfolder>] [--also <project>]...
 ```
 
 - `--to <slug>` hands it to a staff member (`hq staff` lists them). For a general worker, leave out `--to` and pass `--adapter <name>`: the CLI it runs on, e.g. `claude-code`. A name that isn't a staff member's is refused, and so is a director's: hand a director work with `hq assign` (below).
+- `--intern` (staff): the worker is the first intern your definition lists (`metadata.atrium-interns`) that is still on staff; `--to` still names anyone. It's refused without a list, and from an intern: delegation stops two levels down. The intern's card files under yours. You can't hand back (`task set-in-review`) while a worker you delegated still has an open run, even one that has handed back: end it with `task set-done --run-id <its run>`.
 - `--project <name>` (or `--workspace`): the project to work in, by id, prefix or name. A director that names none works in its roster's primary project; with a roster but no primary it is asked to name one, and with no roster the work stays in HQ and the answer says so.
 - `--path <subfolder>`: a folder inside the project (`atrium-mobile`). The worker starts there, so brains that read instructions only from their folder up (Codex, Pi, OpenCode, Antigravity) see that folder's own `AGENTS.md`.
 - `--also <project>` (repeatable): related projects the work touches. The worker gets their cards, a line naming the instruction file to read before editing there, and their folders where its brain takes them: Claude Code loads their `CLAUDE.md`, rules and skills (not an `AGENTS.md`); Copilot only their `*.instructions.md`; Codex may write there but reads only its own project's `AGENTS.md`; an ACP brain only when it offers extra folders; Pi and OpenCode get the card and the line alone. With `--path`, the project's own top folder is one of them, so the worker can still work across the project.
 - `--brief-file <path>` reads a long brief from a file (`-` for stdin).
+- From atrium 0.394 (if `run cost --help` works): `--model <model>` and `--effort <level>` override the staff definition's model and effort for this run only, and `--experiment <arm>` tags the run with a free-text arm for an A/B test (stored as `hq.experiment`). `run cost <run-id>` prints one cost line for a run: its own sessions and sub-agents plus the review runs bound to it, with its arm.
 - When delegating a review, always pass `--reviewed-run <run-id>` (tool: `reviewedRunId`) for the implementation run, and choose staff with `atrium-work-role: reviewer`. This records what the review covers and its review cycle; a task key in the title is not a review link.
-- The `atrium_delegate` tool takes the same fields: `to` or `adapter`, `title`, `brief`, `project`, `path`, `also`, `initiative`, `reviewedRunId`.
-- A worker's progress reports (`task report-progress`) come to you as a digest: they ride your next wake (a hand-back, a failure, the owner's message, a routine), or wake you once at most every 20 minutes, one short entry per worker with the command for its full text. A worker's question (`report-progress --question`), a hand-back, needing input, a block, a failure or a cancel still wake you at once. To get every progress report at once instead: `agent definition save <your-slug> --metadata atrium-progress-digest=false` (`true` turns the digest back on).
+- The `atrium_delegate` tool takes the same fields: `to` or `adapter`, `title`, `brief`, `project`, `path`, `also`, `initiative`, `reviewedRunId`, `model`, `effort`, `experiment`.
+- A worker's progress reports (`task report-progress`) come to you as a digest: they ride your next wake (a hand-back, a question, a failure, an alert, the owner's message, a routine), one short entry per worker with the command for its full text. Progress alone never wakes you (an atrium from 0.393 or before still wakes you with it at most every 20 minutes). A worker's question (`report-progress --question`), a hand-back, needing input, a block, a failure, a passed ETA or a cancel still wake you at once. To get every progress report at once instead: `agent definition save <your-slug> --metadata atrium-progress-digest=false` (`true` turns the digest back on).
+- A worker that stops without handing back wakes you only when its last message needs you: a question (a sentence ending in "?", or a canvas or page that asks), a request ("let me know which", "waiting on your go-ahead", "your call"), a blocker ("blocked on", "Blocker:", "can't continue without"), or a turn that ended on an error. One that ends on status ("tests running", "waiting on M2") doesn't wake you, and neither does a reply to a `--no-reply` message that asks nothing; if nothing runs for 30 minutes after it, you hear once that it **stalled** (it went quiet without news). So brief workers to end a turn that needs you with the question itself.
+- **Alerts** (`[atrium HQ · alert]`, one line each, once per episode): free disk under 30 GB (under 10 GB is critical), load at 2× the cores for 5 minutes, memory under pressure or critical, and a usage account under 10% left or running out before its reset. They cover the machine your atrium runs on. Critical ones reach you even with no workers running. An alert repeats only after its condition clears, and never within its cooldown (1 h for load and memory, 2 h for disk, 6 h for usage). Detail: `atrium hq machine`.
 - A worker's report ends with the command that accepts it: `task set-done --run-id <runId>`. While it awaits review it also says `Related follow-up? Message this worker before accepting.`: a follow-up close to what it just did goes to that worker (`agent message <pane> "…"`), which already has the context, and comes back as a new report.
 - There is no limit on how many workers run at once: pacing them is yours. Every delegation's output ends with two readouts (in `--json` and the tool's result, the `machine` and `parallelWork` lists):
   - `machine`: each machine's load against its core count (calm, busy or overloaded), memory pressure, and free disk on atrium's data volume (marked tight or low). Locations you've linked are listed too, with what they last said.
@@ -159,7 +163,7 @@ What you open to show the owner (`note open`, `browser open`) appears where the 
 
 If `atrium initiative --help` fails, this atrium is too old: don't write the marker, and work as before.
 
-An initiative is one of your cards with a short name and a one-line summary. The owner sees it in your drawer, with its own room: your main chat filtered to its turns, and what was filed under it (hand-offs, side chats, notes, pages, asks). An unfiled turn stays in Main, your whole conversation.
+An initiative is one of your cards with a one-line summary. Its name is the card's title, at most 32 characters: renaming either renames both (an atrium from 0.393 or before kept a separate short name). The owner sees it in your drawer, with its own room: your main chat filtered to its turns, and what was filed under it (hand-offs, side chats, notes, pages, asks). An unfiled turn stays in Main, your whole conversation.
 
 How a turn in your main chat gets its initiative; the first that applies wins:
 
@@ -187,7 +191,7 @@ The first line you write in the turn, alone, before any other text (even "Let me
 <!-- initiative: new "Envelopes redesign" Mail -->
 ```
 
-- By key; by an open initiative's exact short name (case doesn't matter; no match, or two, files nothing); or `new` with a name and a fitting lucide icon name (`Mail`, `ShoppingCart`, `Plane`), to start one. Leave the icon off and atrium picks one from the name. `new` never makes a twin: when you have one open by that name, the turn is filed there.
+- By key; by an open initiative's exact name (case doesn't matter; no match, or two, files nothing); or `new` with a name and a fitting lucide icon name (`Mail`, `ShoppingCart`, `Plane`), to start one. Leave the icon off and atrium picks one from the name. `new` never makes a twin: when you have one open by that name, the turn is filed there.
 - Plain ASCII, a name of at most 32 characters. An icon atrium doesn't know is dropped for the default. Anything else, or a marker anywhere but the first line of your first reply text, is ordinary text.
 - atrium strips it before anything is stored or shown: the owner never sees it. One that names nothing you can file under (another director's, a Done one, an unknown key) is stripped and files nothing.
 - Only your main chat reads it. A side chat is filed whole, under the initiative it was opened for.
@@ -213,10 +217,10 @@ The first line you write in the turn, alone, before any other text (even "Let me
 "$ATRIUM_CLI_PATH" initiative backlog --director <slug> [--limit <n>] [--cursor <c>]
 ```
 
-- `start` makes one (with `--card`, turns one of your own cards into one), prints its key and files the current turn: for when you need the key in that turn. Otherwise the marker's `new` does it. Unlike the marker's `new`, `start` always makes a new one. Pick a fitting `--icon` (a lucide name or an emoji) when you file it so the owner can tell initiatives apart at a glance; without one, atrium picks one from the name.
+- `start` makes one (with `--card`, turns one of your own cards into one, and the card takes the name as its title, keeping its old title in its description as "Originally: …"), prints its key and files the current turn: for when you need the key in that turn. Otherwise the marker's `new` does it. Unlike the marker's `new`, `start` always makes a new one. Pick a fitting `--icon` (a lucide name or an emoji) when you file it so the owner can tell initiatives apart at a glance; without one, atrium picks one from the name.
 - `icon` sets or clears that glyph later (empty string clears it). Use a known lucide name (for example `Rocket` or `arrow-left`) or one emoji, including flags, skin tones and joined sequences. Values are limited to 64 UTF-8 bytes; prose, control characters and unknown glyph names are refused.
 - `use` files the current turn, for the rare turn no action or marker will.
-- `rename` sets the short name, at most 32 characters; the card's title stays. Name one the owner started (`new, name it`) in that turn, and rename one when you understand it better.
+- `rename` renames it and its card: the name is the card's title, so a title edit on the board renames it too. At most 32 characters; a longer name is refused, never cut. Name one the owner started (`new, name it`) in that turn: their sentence moves to the card's description. Rename one when you understand it better.
 - `summary` sets its one line, at most 140 characters. Keep it current when you hand work out, hand back or answer the owner.
 - `link` files items: `task:ATR-n` (or a bare `ATR-n`), `note:<id>`, `pane:<id>` (a side chat or a page) or `ask:<id>`, several at once; without `--secondary` each becomes its item's main home. A card you handed off is filed as a hand-off. `start --file` does the same for a new one. `unlink` takes an item out, and nothing automatic files it back.
 - `backlog` pages your own cards that are not started and filed under no initiative, priority first (what the owner sees as Main's To do).
@@ -231,7 +235,7 @@ The first line you write in the turn, alone, before any other text (even "Let me
 
 When the owner first opens your drawer with initiatives on, atrium sends you one notice, once, if you have live hand-offs or not-started cards filed nowhere. It is atrium's, not the owner's. It lists them and asks you to propose initiatives that group them:
 
-- Ask in ONE question form: one `Question` per proposed initiative, titled with its short name, listing its cards, with Approve, Edit and Skip and a free-text answer for edits. Leave out cards that fit nowhere, and create nothing before the owner answers.
+- Ask in ONE question form: one `Question` per proposed initiative, titled with its name, listing its cards, with Approve, Edit and Skip and a free-text answer for edits. Leave out cards that fit nowhere, and create nothing before the owner answers.
 - On approval, apply their edits: `initiative start "<name>" --card ATR-n --file ATR-x --file ATR-y` to make one of your cards the initiative, or without `--card` for a new one; `initiative link ATR-n ATR-x ATR-y` to file more later. Skip what they skip.
 
 ## Other directors
@@ -309,6 +313,7 @@ by the pin (`memory show <id>`).
 "$ATRIUM_CLI_PATH" browser tabs [--json]
 "$ATRIUM_CLI_PATH" browser navigate <subtab|mine> <url>
 "$ATRIUM_CLI_PATH" browser open <url> --show [--focus | --background]
+"$ATRIUM_CLI_PATH" browser open <url> --look-for "<what he should look at>"   # a director's page for the owner
 ```
 
 A director's `browser open` puts the page in its own browser, which shows beside its chat in HQ, where the owner is looking: a subtab, or the subtab already showing that URL. The page comes to the front there without taking the owner's keyboard. Pick by who wants the page:
@@ -316,7 +321,7 @@ A director's `browser open` puts the page in its own browser, which shows beside
 - The owner asked to see it: the default. Add `--focus`, which also brings HQ to the page and gives it the keyboard, only if they're about to use it.
 - You're browsing for your own work: `--background`. The page waits behind the one showing, marked for the owner.
 
-**A page you open for the owner reaches his devices while he's away.** When he isn't at atrium's windows (no input on this Mac or an attached desktop in the last 30 seconds), your `browser open` without `--background`, or your `atrium html open`, opens behind the page showing without bringing anything forward, and files a For you "Check the page: <title>" in your asks so he sees it on his iPhone or iPad (`forOwner {ask, behind}` in the answer). At the desk the page is in front of him and nothing is filed. His phone gets one notification for the pages you opened together, from any of your chats, and none while atrium is in front on any of his devices. Opening the same page again reuses its row. It settles when he looks at that page on the Mac, and you hear "the owner looked at the page"; on the iPhone and iPad he marks it Done for now (opening it there comes later). Keep `--background` for your own research. A worker's `--show` files nothing: open its page yourself when the owner should see it.
+**A page you open for the owner reaches his devices while he's away.** Your flags place it the same way whether or not he's at the desk: by default it comes to the front of your browser without raising the window or taking his keyboard, `--focus` does what it does at the desk, and `--background` waits behind and isn't for him. When he isn't at atrium's windows (no input on this Mac or an attached desktop in the last 30 seconds), your `browser open` without `--background`, or your `atrium html open`, also files a For you "Check the page: <title>" in your asks so he sees it on his iPhone or iPad (`forOwner {ask, behind}` in the answer). Say what he should look at with `--look-for "<one line, at most 140 characters>"`: it's the line under the title on his For you item, and without it the item only says which page to look over, so pass it. At the desk nothing is filed. His phone gets one notification for the pages you opened together, from any of your chats, and none while atrium is in front on any of his devices. Opening the same page again reuses its row (with a new `--look-for`, the row says the new line). It settles when he looks at that page on the Mac, and you hear "the owner looked at the page"; on the iPhone and iPad he marks it Done for now (opening it there comes later). Keep `--background` for your own research. A worker's `--show` files nothing: open its page yourself when the owner should see it.
 
 `mine` is the subtab showing; `browser tabs` lists every subtab (id, title, URL, who showed it), and any browser verb takes a subtab id. `pane close <subtab>` closes one.
 
