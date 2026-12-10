@@ -25,28 +25,29 @@ enriched="$(
     . as $p
     | (.tool // "") as $tool
     | (.args // {}) as $a
+    | ([$a.path // $a.filePath] | map(select(type == "string" and length > 0))) as $paths
     | (
         if $tool == "edit" then
           {
             writeKind: "edit",
-            filePaths: ([$a.filePath] | map(select(type == "string" and length > 0))),
+            filePaths: $paths,
             lineStart: null,
             lineEnd: null
           }
         elif $tool == "write" then
           {
             writeKind: "write",
-            filePaths: ([$a.filePath] | map(select(type == "string" and length > 0))),
+            filePaths: $paths,
             lineStart: null,
             lineEnd: null
           }
-        elif $tool == "apply_patch" then
-          # apply_patch carries no filePath in args — atrium core extracts
-          # paths from the patch text itself. We still mark the writeKind
+        elif $tool == "patch" or $tool == "apply_patch" then
+          # patch / apply_patch carries no single filePath in args — atrium core
+          # extracts paths from the patch text itself. We still mark the writeKind
           # so the consumer knows the agent wrote to disk.
           {
             writeKind: "patch",
-            filePaths: [],
+            filePaths: $paths,
             lineStart: null,
             lineEnd: null
           }

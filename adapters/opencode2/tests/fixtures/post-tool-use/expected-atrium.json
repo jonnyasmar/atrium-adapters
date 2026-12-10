@@ -1,0 +1,13 @@
+{
+  "session_id": "ses_test_v2_abc123",
+  "tool_name": "edit",
+  "tool_response": "Replaced 1 occurrence",
+  "_atrium": {
+    "writeKind": "edit",
+    "filePaths": [
+      "/test/README.md"
+    ],
+    "lineStart": null,
+    "lineEnd": null
+  }
+}

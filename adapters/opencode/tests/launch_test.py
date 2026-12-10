@@ -88,10 +88,11 @@ class LaunchCommandTests(unittest.TestCase):
                 self.assertNotIn(WRAPPER, launch(flags))
                 self.assertIn(STANDALONE, launch(flags))
 
-    def test_standalone_flag_only_on_opencode_2x(self):
-        # 2.x terminal panes would share one per-user `opencode serve --service`
-        # (one pane's ATRIUM_PANE_ID, activity and loaded marker for all);
-        # 1.x has no --standalone flag, so it must not get one.
+    def test_2x_binary_reports_plainly_and_points_to_opencode2(self):
+        # OpenCode 2.x removed root --model/--agent flags. When the OpenCode 1
+        # adapter finds a 2.x binary, both launch and hooks.sh status must
+        # report it plainly and point to OpenCode 2 (opencode2) instead of
+        # failing cryptically on removed flags.
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp) / "opencode"
             fake.write_text(
@@ -99,15 +100,38 @@ class LaunchCommandTests(unittest.TestCase):
                 'echo "ARGS:$*"\n'
             )
             fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-            for version, expected in (("2.4.3", "ARGS:--standalone --model a/b"),
-                                      ("1.19.6", "ARGS:--model a/b"),
-                                      ("garbage", "ARGS:--model a/b")):
+            for version in ("1.19.6", "garbage"):
                 for entry in (STANDALONE, WRAPPER):
                     with self.subTest(version=version, entry=Path(entry).name):
                         env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "FAKE_VERSION": version}
                         out = subprocess.run(["bash", entry, "--model", "a/b"], env=env,
                                              capture_output=True, text=True, check=True).stdout.strip()
-                        self.assertEqual(out, expected)
+                        self.assertEqual(out, "ARGS:--model a/b")
+            for entry in (STANDALONE, WRAPPER):
+                with self.subTest(version="2.5.1", entry=Path(entry).name):
+                    env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "FAKE_VERSION": "2.5.1"}
+                    res = subprocess.run(["bash", entry, "--model", "a/b"], env=env,
+                                         capture_output=True, text=True)
+                    self.assertNotEqual(res.returncode, 0)
+                    self.assertNotIn("ARGS:", res.stdout)
+                    self.assertIn("OpenCode 2", res.stderr)
+                    self.assertIn("opencode2", res.stderr)
+
+            # hooks.sh status also reports 2.x plainly with a reason pointing to opencode2.
+            env_2x = {**os.environ, "HOME": tmp, "PATH": f"{tmp}:{os.environ['PATH']}", "FAKE_VERSION": "2.5.1"}
+            st = subprocess.run(["bash", str(ADAPTER / "hooks.sh"), "status"], env=env_2x,
+                                capture_output=True, text=True, check=True)
+            parsed = json.loads(st.stdout)
+            self.assertEqual(parsed["subcommand"], "status")
+            self.assertIn("OpenCode 2", parsed.get("reason", ""))
+            self.assertIn("opencode2", parsed.get("reason", ""))
+            self.assertIn("OpenCode 2", st.stderr)
+
+            # On 1.x, hooks.sh status emits no 2.x reason.
+            env_1x = {**os.environ, "HOME": tmp, "PATH": f"{tmp}:{os.environ['PATH']}", "FAKE_VERSION": "1.19.6"}
+            st1 = subprocess.run(["bash", str(ADAPTER / "hooks.sh"), "status"], env=env_1x,
+                                 capture_output=True, text=True, check=True)
+            self.assertNotIn("reason", json.loads(st1.stdout))
 
     def test_resume_survives_posix_quoting(self):
         # chat→terminal handoff types each argv word single-quoted; a quoted

@@ -1,0 +1,129 @@
+{
+  "options": [
+    {
+      "key": "autoApprove",
+      "label": "auto",
+      "description": "--auto \u2014 auto-approve permission requests not explicitly denied",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "model",
+      "label": "model",
+      "description": "Override the default model (provider/model, e.g. google-ai-plan/gemini-4-neon or opencode/big-pickle). Sent via OPENCODE_CONFIG_CONTENT in terminal panes and ACP session/set_config_option in chat panes.",
+      "type": "text",
+      "default": "",
+      "choices": [
+        {
+          "value": "google-ai-plan/gemini-4-hydrogen",
+          "label": "Gemini 4 Hydrogen (Google AI Ultra)"
+        },
+        {
+          "value": "google-ai-plan/gemini-4-neon",
+          "label": "Gemini 4 Neon (Google AI Ultra)",
+          "efforts": ["low", "medium", "high", "xhigh"]
+        },
+        {
+          "value": "google-ai-plan/gemini-4-carbon",
+          "label": "Gemini 4 Carbon (Google AI Ultra)"
+        },
+        {
+          "value": "google-ai-plan/gemini-3.5-flash-lite",
+          "label": "Gemini 3.5 Flash-Lite (Google AI Ultra)"
+        },
+        "opencode/big-pickle",
+        {
+          "value": "opencode/deepseek-v4.1-flash-free",
+          "label": "DeepSeek V4.1 Flash (Free)",
+          "efforts": ["low", "high", "max"]
+        },
+        "opencode/mimo-v2.6-flash-free",
+        "opencode/muse-ember-1.1-free",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/nemotron-3.5-super-vl-free"
+      ]
+    },
+    {
+      "key": "effort",
+      "label": "effort",
+      "description": "Reasoning variant (model#variant in OPENCODE_CONFIG_CONTENT for terminal panes; ACP thought_level config option in chat panes). Levels are model-specific.",
+      "type": "select",
+      "default": "",
+      "choices": ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+    },
+    {
+      "key": "agent",
+      "label": "agent",
+      "description": "Default agent profile (e.g. build, plan). Applied via OPENCODE_CONFIG_CONTENT default_agent in terminal panes and ACP mode in chat panes.",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "codeMode",
+      "label": "code mode",
+      "description": "Terminal panes only: OpenCode 2 Code Mode level via OPENCODE_CONFIG_CONTENT experimental flags (chat panes use opencode.json / OPENCODE_FLAGS). Default keeps MCP tools in Code Mode; full/repl/agents enable full Code Mode, persistent SQLite REPL bindings, and agent()/llm() script orchestration.",
+      "type": "select",
+      "default": "",
+      "choices": [
+        { "value": "full", "label": "Full Code Mode" },
+        { "value": "repl", "label": "Full + Persistent REPL" },
+        { "value": "agents", "label": "Full + REPL + Subagents" }
+      ]
+    },
+    {
+      "key": "todo",
+      "label": "todo tool",
+      "description": "Terminal panes only: enable OpenCode 2's experimental todowrite tool (off by default in 2.x; chat panes use opencode.json).",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "sessionSearch",
+      "label": "session search",
+      "description": "Terminal panes only: enable OpenCode 2's SQLite FTS session search/read tools (experimental.sqlite_fts; chat panes use opencode.json).",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "compactionJobs",
+      "label": "compaction jobs",
+      "description": "Terminal panes only: preserve subagent IDs and running background jobs across compaction checkpoints (experimental.compaction_jobs; chat panes use opencode.json).",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "extraArgs",
+      "label": "args",
+      "description": "Additional CLI arguments",
+      "type": "text",
+      "default": ""
+    }
+  ],
+  "suggestedFlags": [
+    {
+      "flag": "--auto",
+      "description": "Auto-approve permissions that are not explicitly denied"
+    },
+    {
+      "flag": "--continue",
+      "description": "Continue the last session"
+    },
+    {
+      "flag": "--session",
+      "description": "Session ID to continue, or to create if it does not exist"
+    },
+    {
+      "flag": "--prompt",
+      "description": "Prompt to use"
+    },
+    {
+      "flag": "--log-level",
+      "description": "Sets the minimum log level",
+      "values": ["all", "trace", "debug", "info", "warn", "warning", "error", "fatal", "none"]
+    },
+    {
+      "flag": "--print-logs",
+      "description": "Print logs to stderr (server logs require --standalone)"
+    }
+  ]
+}

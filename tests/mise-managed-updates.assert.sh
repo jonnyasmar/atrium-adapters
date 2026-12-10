@@ -422,6 +422,7 @@ for spec in \
   "codex|codex|@openai/codex|Codex|codex update||@openai/codex" \
   "claude-code|claude|@anthropic-ai/claude-code|Claude Code|claude update|--allow-scripts=@anthropic-ai/claude-code|@anthropic-ai/claude-code" \
   "opencode|opencode|opencode-ai|OpenCode|opencode upgrade|--allow-scripts=opencode-ai|opencode-ai" \
+  "opencode2|opencode2|@opencode/cli|OpenCode 2|opencode2 upgrade|--allow-scripts=@opencode/cli|@opencode/cli" \
   "pi|pi|@earendil-works/pi-coding-agent|Pi|pi update|--ignore-scripts|@earendil-works/pi-coding-agent" \
   "omp|omp|@oh-my-pi/pi-coding-agent|Oh My Pi|omp update|--allow-scripts=bun|bun @oh-my-pi/pi-coding-agent"; do
   IFS='|' read -r a b p n f pre post <<<"$spec"
@@ -441,5 +442,19 @@ run_router "$CASE/share/mise/installs/aqua-openai-codex/0.144.4/bin:$BASE_PATH"
 assert_refused "non-npm mise backend without mise" \
   "Codex is installed by mise ($CASE/share/mise/installs/aqua-openai-codex), but mise is not on PATH. Run: mise upgrade --bump aqua:openai/codex"
 echo "[PASS] codex updateCommand names the recorded mise backend"
+
+# OpenCode 1.x under mise must NOT offer a 2.x major update (mise's `opencode`
+# backend now publishes 2.x, which belongs to the separate `opencode2` adapter).
+set_adapter opencode opencode opencode-ai OpenCode "opencode upgrade" "--allow-scripts=opencode-ai" "opencode-ai"
+new_case opencode-1x-mise-2x-clamp
+data="$CASE/share/mise"
+make_tool "$data/installs/opencode/1.19.6/bin/opencode" 1.19.6
+make_mise "$CASE/stubs/mise"
+run_check "$data/installs/opencode/1.19.6/bin:$CASE/stubs:$BASE_PATH" \
+  MOCK_MISE_PLUGIN=opencode \
+  MOCK_MISE_WHICH="$data/installs/opencode/1.19.6/bin/opencode" \
+  MOCK_MISE_LATEST=2.5.1
+assert_check "opencode 1.x mise clamps 2.x major updates" 1.19.6 1.19.6 false
+echo "[PASS] opencode 1.x mise ignores 2.x major updates"
 
 echo "[PASS] mise-managed update routing complete"

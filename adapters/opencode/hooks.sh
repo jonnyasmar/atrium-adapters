@@ -180,7 +180,26 @@ do_status() {
   if [ "$plugin_installed" = "true" ] && [ "$registered" = "true" ]; then
     installed="true"
   fi
-  echo "{\"subcommand\": \"status\", \"installed\": ${installed}, \"activityHooks\": ${installed}}"
+
+  # If the installed `opencode` binary on PATH is already 2.x, report it
+  # plainly and point the user to the OpenCode 2 (opencode2) adapter.
+  local bin version major reason=""
+  bin="$(command -v opencode 2>/dev/null || true)"
+  if [ -n "$bin" ]; then
+    version="$(OPENCODE_DISABLE_AUTOUPDATE=1 "$bin" --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+    major="${version%%.*}"
+    if [ -n "$major" ] && [ "$major" -ge 2 ] 2>/dev/null; then
+      reason="OpenCode ${version} (2.x) detected; switch to the OpenCode 2 (opencode2) adapter."
+      echo "atrium: ${reason}" >&2
+    fi
+  fi
+
+  if [ -n "$reason" ] && command -v jq &>/dev/null; then
+    jq -nc --argjson installed "$installed" --arg reason "$reason" \
+      '{subcommand: "status", installed: $installed, activityHooks: $installed, reason: $reason}'
+  else
+    echo "{\"subcommand\": \"status\", \"installed\": ${installed}, \"activityHooks\": ${installed}}"
+  fi
 }
 
 # Per-pane proof that the plugin loaded. The plugin writes

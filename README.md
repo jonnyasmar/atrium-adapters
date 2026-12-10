@@ -487,6 +487,7 @@ without a relaunch, and **without any version bump**:
 | [grok](adapters/grok/) | xAI's terminal coding agent | `grok` | Official |
 | [kimi](adapters/kimi/) | Moonshot AI's terminal coding agent | `kimi` | Official |
 | [opencode](adapters/opencode/) | Open-source AI coding agent built for the terminal | `opencode` | Official |
+| [opencode2](adapters/opencode2/) | Open-source AI coding agent built for the terminal (OpenCode 2.x) | `opencode2` | Official |
 | [pi](adapters/pi/) | Minimal terminal coding agent by Mario Zechner | `pi` | Official |
 | [cursor-agent](adapters/cursor-agent/) | Cursor's agent CLI | `cursor-agent` | Official |
 | [goose](adapters/goose/) | Block's open-source AI agent CLI (BYOK, OpenRouter and 20+ providers) | `goose` | Community |

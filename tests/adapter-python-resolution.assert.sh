@@ -57,7 +57,7 @@ PATH_WITH_STUB="$STUB_DIR:$PY_BIN:$TOOLS"
 PATH_PY_LAUNCHER="$PYL_BIN:$TOOLS"
 PATH_NO_PYTHON="$TOOLS"
 
-# The goose fixture ships as SQL; build its database once.
+# The goose and opencode2 fixtures ship as SQL; build their databases once.
 GOOSE_FIXTURE="$TMP/goose-fixture"
 mkdir -p "$GOOSE_FIXTURE"
 "$REAL_PYTHON" - "$ROOT/adapters/goose/tests/extractor/fixture.sql" "$GOOSE_FIXTURE/sessions.db" <<'PY'
@@ -67,9 +67,19 @@ conn.executescript(open(sys.argv[1], encoding='utf-8').read())
 conn.commit()
 PY
 
+OPENCODE2_FIXTURE="$TMP/opencode2-fixture"
+mkdir -p "$OPENCODE2_FIXTURE"
+"$REAL_PYTHON" - "$ROOT/adapters/opencode2/tests/extractor/fixture.sql" "$OPENCODE2_FIXTURE/opencode.db" <<'PY'
+import sqlite3, sys
+conn = sqlite3.connect(sys.argv[2])
+conn.executescript(open(sys.argv[1], encoding='utf-8').read())
+conn.commit()
+PY
+
 fixture_root() {
   case "$1" in
     goose) printf '%s' "$GOOSE_FIXTURE" ;;
+    opencode2) printf '%s' "$OPENCODE2_FIXTURE" ;;
     *) printf '%s' "$ROOT/adapters/$1/tests/extractor" ;;
   esac
 }
@@ -100,7 +110,7 @@ mkdir -p "$TMP/home"
 
 # Extractors with a fixture: python-only and alias-stub PATHs must reach
 # `python` and print exactly what python3 prints.
-for adapter in antigravity claude-code codex copilot cursor-agent goose grok omp opencode pi; do
+for adapter in antigravity claude-code codex copilot cursor-agent goose grok omp opencode opencode2 pi; do
   base="$TMP/$adapter"
   expected_code="$(run_extract "$adapter" "$PATH_PYTHON3" "$base.expected")"
   if [ "$expected_code" != 0 ] || [ ! -s "$base.expected.stdout" ]; then

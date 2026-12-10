@@ -249,6 +249,19 @@ assert_session_ids \
   '["opencode-session"]' \
   env HOME="$FIXTURE_HOME" bash "$ROOT/adapters/opencode/list_recent_sessions.sh" "$WORKSPACE"
 
+OPENCODE2_DB="${FIXTURE_HOME}/.local/share/opencode/opencode.db"
+mkdir -p "$(dirname "$OPENCODE2_DB")"
+sqlite3 "$OPENCODE2_DB" \
+  "CREATE TABLE session_v2(id TEXT PRIMARY KEY, directory TEXT NOT NULL, parent_id TEXT, title TEXT, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL, time_archived INTEGER); INSERT INTO session_v2 VALUES('opencode2-session', '${WORKSPACE}', NULL, 'fixture v2', 1784635100000, 1784635200000, NULL); INSERT INTO session_v2 VALUES('opencode2-child', '${WORKSPACE}', 'opencode2-session', 'child v2', 1784635250000, 1784635300000, NULL);"
+assert_source_path \
+  "opencode2" \
+  "$OPENCODE2_DB" \
+  env HOME="$FIXTURE_HOME" bash "$ROOT/adapters/opencode2/list_recent_sessions.sh" "$WORKSPACE"
+assert_session_ids \
+  "opencode2 top-level filter" \
+  '["opencode2-session"]' \
+  env HOME="$FIXTURE_HOME" bash "$ROOT/adapters/opencode2/list_recent_sessions.sh" "$WORKSPACE"
+
 PI_DIR="${FIXTURE_HOME}/pi-sessions"
 PI_SOURCE="${PI_DIR}/pi-session.jsonl"
 mkdir -p "$PI_DIR"
@@ -322,7 +335,7 @@ else
   printf '[PASS] list_recent_sessions schema exposes freshness metadata\n'
 fi
 
-for adapter in claude-code codex antigravity cursor-agent opencode pi grok hermes omp muse; do
+for adapter in claude-code codex antigravity cursor-agent opencode opencode2 pi grok hermes omp muse; do
   manifest_version="$(jq -r '.version' "$ROOT/adapters/$adapter/adapter.json")"
   registry_version="$(jq -r --arg adapter "$adapter" '.adapters[] | select(.name == $adapter) | .version' "$ROOT/registry.json")"
   if [[ "$manifest_version" != "$registry_version" ]]; then
