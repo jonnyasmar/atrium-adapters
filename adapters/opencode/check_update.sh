@@ -76,6 +76,13 @@ else
 fi
 [[ "$latest_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]] || json_error "failed to parse latest OpenCode version"
 
+# Homebrew Core and mise now publish OpenCode 2.x under `opencode`, which is a
+# breaking major upgrade (separate `opencode2` adapter). Do not offer a 2.x
+# update to an existing 1.x install from any package manager.
+if [[ "${installed_version%%.*}" == "1" && "${latest_version%%.*}" -ge 2 ]] 2>/dev/null; then
+  latest_version="$installed_version"
+fi
+
 update_available=false
 if version_is_newer "$installed_version" "$latest_version"; then
   update_available=true

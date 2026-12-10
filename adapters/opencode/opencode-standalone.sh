@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# opencode-standalone.sh — exec `opencode`, adding --standalone on OpenCode 2.x.
+# opencode-standalone.sh — exec `opencode` (1.x), or report plainly and point
+# the user to the OpenCode 2 (`opencode2`) adapter when a 2.x binary is found.
 #
-# 2.x terminal panes otherwise share ONE per-user `opencode serve --service`,
-# which loads the atrium plugin once, with the ATRIUM_PANE_ID, cwd and env of
-# whichever pane started it: every other pane's activity, context, guard
-# context and loaded marker would belong to that pane. --standalone gives each
-# pane a private server. 1.x has no such flag (and no shared service), so it is
-# added only when `opencode --version` reports a major version of 2 or more.
+# OpenCode 2.x removed the root `--model` and `--agent` flags that this 1.x
+# adapter passes (exiting 1 with `Unrecognized flag`). Instead of letting 2.x
+# fail cryptically, detect major >= 2 up front and tell the user to switch to
+# the OpenCode 2 adapter.
 
 set -euo pipefail
 
-version="$(opencode --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+version="$(OPENCODE_DISABLE_AUTOUPDATE=1 opencode --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
 major="${version%%.*}"
 if [ -n "$major" ] && [ "$major" -ge 2 ] 2>/dev/null; then
-  exec opencode --standalone "$@"
+  echo "atrium: detected OpenCode ${version} (2.x), which is incompatible with the OpenCode 1 adapter." >&2
+  echo "atrium: switch to the 'OpenCode 2' (opencode2) adapter instead." >&2
+  exit 1
 fi
 exec opencode "$@"

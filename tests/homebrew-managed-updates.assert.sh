@@ -47,7 +47,7 @@ make_managed_adapter_layout() {
   local artifact generation_dir
 
   mkdir -p "$adapters_dir"
-  for artifact in antigravity claude-code codex opencode shared; do
+  for artifact in antigravity claude-code codex opencode opencode2 shared; do
     generation_dir="$adapters_dir/.managed/$artifact/generations/test"
     mkdir -p "$generation_dir"
     cp -R "$REPO_ROOT/adapters/$artifact/." "$generation_dir/"
@@ -103,7 +103,7 @@ run_check() {
 check_adapter() {
   local adapter="$1" binary="$2" package_dir="$3" direct_source="$4"
   local script="$MANAGED_ADAPTERS_DIR/$adapter/check_update.sh"
-  local case_dir="$TMP/${package_dir//\//-}"
+  local case_dir="$TMP/${adapter}-${package_dir//\//-}"
   local api_url official_tap brew_root out
 
   case "$package_dir" in
@@ -167,6 +167,20 @@ check_adapter claude-code claude Caskroom/claude-code "$NPM"
 check_adapter claude-code claude Caskroom/claude-code@latest "$NPM"
 check_adapter codex codex Caskroom/codex "$NPM"
 check_adapter opencode opencode Cellar/opencode "$NPM"
+check_adapter opencode2 opencode2 Cellar/opencode "$NPM"
+
+# OpenCode 1.x installed via Homebrew Core must NOT advertise a 2.x update,
+# because 1.x's `opencode upgrade` refuses to cross the 2.x major boundary.
+brew_root="$TMP/opencode-1x-brew-2x-guard"
+make_brew_install "$brew_root" opencode Cellar/opencode homebrew/core
+out="$(env PATH="$brew_root/bin:$SYSTEM_PATH" CURL_LOG="$brew_root/curl.log" \
+  MOCK_INSTALLED_VERSION=1.19.6 MOCK_LATEST_VERSION=1.19.6 MOCK_BREW_VERSION=2.5.1 \
+  "$MANAGED_ADAPTERS_DIR/opencode/check_update.sh")"
+[ "$(printf '%s' "$out" | jq -r '.installedVersion')" = "1.19.6" ] \
+  && [ "$(printf '%s' "$out" | jq -r '.latestVersion')" = "1.19.6" ] \
+  && [ "$(printf '%s' "$out" | jq -r '.updateAvailable')" = "false" ] \
+  || fail "opencode 1.x offered a broken 2.x Homebrew update" "$out"
+echo "[PASS] opencode 1.x ignores Homebrew Core 2.x major updates"
 
 # Neither `claude update` (prints brew instructions) nor `agy update` (Google's
 # updater) upgrades a Homebrew install, so their manifests' updateCommand must

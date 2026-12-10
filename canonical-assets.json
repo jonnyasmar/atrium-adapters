@@ -40,7 +40,7 @@
       "remotePath": "skills/atrium/references/chat-html-pages.md",
       "target": "adapter-skill-reference",
       "destName": "chat-html-pages.md",
-      "sha256": "49cb289e2a30b3ab7105e199ab91dae1159dff5c6079cf922c02e218406f6423"
+      "sha256": "9f6e24495a630a4c9a595d4ed018e9d8940733e5fb27f5efecaab665250a4dec"
     },
     {
       "id": "atrium-skill-capture",
