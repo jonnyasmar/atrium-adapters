@@ -120,6 +120,15 @@ jobs:
           node adapters/opencode/tests/plugin/v2-definition.test.mjs
           bash adapters/opencode/tests/plugin/pane-guard.test.sh
 
+      - name: Validate opencode2 launch flags, config wrapper, and normalizer
+        run: python3 adapters/opencode2/tests/launch_test.py
+
+      - name: Validate opencode2 plugin under the V1 and V2 plugin APIs
+        run: |
+          node adapters/opencode2/tests/plugin/session-tags.test.mjs
+          node adapters/opencode2/tests/plugin/v2-definition.test.mjs
+          bash adapters/opencode2/tests/plugin/pane-guard.test.sh
+
       - name: Validate Codex launch arguments and session discovery
         run: python3 -m unittest discover -s adapters/codex/tests -p '*_test.py'
 

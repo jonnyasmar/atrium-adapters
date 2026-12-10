@@ -52,7 +52,7 @@ run() { # <adapter> <cli> <pane: yes|no> <tool> <command> [field]
 }
 guard_calls() { grep -c '^guard check' "$CALLS" || true; }
 
-for adapter in opencode pi omp; do
+for adapter in opencode opencode2 pi omp; do
   expect "$adapter: refuses with the guard's reason" \
     '{"outcome":"refused","reason":"refused by the guard"}' \
     "$(run "$adapter" atrium yes bash 'rm -rf ~ atrium-guard-test-refuse')"

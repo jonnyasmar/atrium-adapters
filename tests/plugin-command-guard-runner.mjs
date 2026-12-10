@@ -14,8 +14,8 @@ const [adapter, tool, command, field = "command"] = process.argv.slice(2);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "adapters");
 
 async function fire() {
-  if (adapter === "opencode") {
-    const plugin = await import(pathToFileURL(join(root, "opencode/plugin/atrium.js")).href);
+  if (adapter === "opencode" || adapter === "opencode2") {
+    const plugin = await import(pathToFileURL(join(root, adapter, "plugin/atrium.js")).href);
     const hooks = await plugin.AtriumPlugin({}, {});
     try {
       await hooks["tool.execute.before"]({ tool, sessionID: "s" }, { args: { [field]: command } });

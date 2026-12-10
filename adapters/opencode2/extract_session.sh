@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# extract_session.sh — Emit canonical session events (or --usage ledger) for OpenCode 2.
+# Contract: see ../../schemas/canonical-event.schema.json
+#
+# Reads OpenCode 2.x SQLite (`session_v2`, `session_message`, `session_part`)
+# from `${OPENCODE_DB}` or `${XDG_DATA_HOME:-$HOME/.local/share}/opencode/opencode.db`.
+#
+# Env: ATRIUM_TEST_TRANSCRIPT_ROOT (FOR CI FIXTURE TESTING ONLY).
+
+find_python() {
+  local name path
+  for name in python3 python py; do
+    hash "$name" 2>/dev/null || continue
+    path="$name"
+    if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then
+      path="${BASH_CMDS[$name]:-$name}"
+      shopt -s nocasematch
+      case "$path" in
+        */microsoft/windowsapps/*)
+          shopt -u nocasematch
+          continue
+          ;;
+      esac
+      shopt -u nocasematch
+    fi
+    PYTHON=("$path")
+    [ "$name" != py ] || PYTHON+=(-3)
+    return 0
+  done
+  return 1
+}
+
+if ! find_python; then
+  echo "extract_session: no runnable Python 3 (tried python3, python, py -3)" >&2
+  exit 3
+fi
+
+if [[ "${1:-}" == "--usage" ]]; then
+  shift
+  exec "${PYTHON[@]}" "$(dirname "$0")/extract_session_usage.py" --usage "$@"
+fi
+
+SESSION_ID=""
+CWD=""
+DEPTH="standard"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --session-id) SESSION_ID="$2"; shift 2 ;;
+    --cwd)        CWD="$2";        shift 2 ;;
+    --depth)      DEPTH="$2";      shift 2 ;;
+    *) echo "extract_session: unknown arg $1" >&2; exit 10 ;;
+  esac
+done
+
+if [[ -z "$SESSION_ID" ]]; then
+  echo "extract_session: --session-id required" >&2
+  exit 10
+fi
+
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" != "${BASH_SOURCE[0]}" ]] || SCRIPT_DIR=.
+exec "${PYTHON[@]}" "$SCRIPT_DIR/extract_session.py" \
+  --session-id "$SESSION_ID" \
+  --adapter opencode2 \
+  --cwd "$CWD" \
+  --depth "$DEPTH"

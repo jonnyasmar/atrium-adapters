@@ -63,7 +63,7 @@ assert_uses_python() {
   fi
 }
 
-for adapter in codex antigravity cursor-agent muse opencode omp pi; do
+for adapter in codex antigravity cursor-agent muse opencode opencode2 omp pi; do
   assert_uses_python "$adapter" "$BIN" "falls back to \`python\` without python3"
   assert_uses_python "$adapter" "$PYL_BIN" "falls back to \`py -3\` without python3 or python"
   if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then
