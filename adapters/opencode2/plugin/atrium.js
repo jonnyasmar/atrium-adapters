@@ -629,6 +629,12 @@ const AtriumV2 = {
     });
     await ctx.shell.hook("create.before", async (event) => {
       await refuseCatastrophicCommand({ command: event.command, cwd: event.cwd }, directory);
+      // opencode2-launch.sh points XDG_STATE_HOME at a private model.json copy;
+      // tools the agent runs must see the user's real state dir.
+      const realState = process.env.ATRIUM_OC2_REAL_XDG_STATE_HOME;
+      if (realState !== undefined && event.env && typeof event.env === "object") {
+        event.env.XDG_STATE_HOME = realState || join(homedir(), ".local", "state");
+      }
     });
 
     await ctx.session.hook("prompt", (event) => {

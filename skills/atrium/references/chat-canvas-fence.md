@@ -126,11 +126,11 @@ The failure mode in each direction: a fence where a note belonged leaves the art
 | "Here's the diff summary" / a plain comparison table | **markdown** | A table is a table — markdown carries it losslessly |
 | Progress you're narrating as you work | **markdown** | Prose is lighter and doesn't imply an interaction |
 | One screenshot with a caption | **markdown** | Nothing to compare; a canvas adds a frame and no meaning |
-| A "form" with one yes/no question | **markdown** | Just ask. A canvas for a question you could type is ceremony |
+| A yes/no you need answered before you go on | **canvas** (one `Question`) | Typed in chat it isn't tracked: it never reaches For you or the owner's phone |
 | How a request flows through the daemon, the sidecar and the app | **HTML page** | A diagram with arrows and lanes; the catalog has no diagram component |
 | The last month of releases as a timeline | **HTML page** | A custom timeline reads better than a table of dates |
 | A new button or card you're proposing | **HTML page** | Layout is the point; build it with the theme tokens so it looks native |
-| A mock of the whole settings screen you're proposing | **`atrium html open`**, not inline | A full screen to explore needs room the chat column doesn't have; say in one line that it's open |
+| A mock of the whole settings screen you're proposing | **`atrium html open`**, not inline | A full screen to explore needs room the chat column doesn't have. An open isn't an ask: when you need his verdict, add a `Question` |
 
 ## Write it so it streams well
 
@@ -261,7 +261,7 @@ A plain list of questions (a title, the question, a few options, your pick) uses
   - Each part's answer reaches you as its own answer. Parts the owner leaves unanswered stay open and come later.
   - A single-question canvas still sends on its own choice button.
 - On a dashboard, give each new question a fresh element key: a finished one doesn't reopen when you edit it.
-- A plain question the owner could answer in a word or a pick from a short list goes through your harness's question tool, not a canvas.
+- A plain question the owner could answer in a word or a pick from a short list is still a one-`Question` canvas, not your harness's question tool: the tool's prompt isn't tracked, so it never reaches For you or his phone.
 
 ## Reserved flags
 
