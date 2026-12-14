@@ -51,6 +51,12 @@ class LaunchCommandTests(unittest.TestCase):
         self.assertIn("google-ai-plan/gemini-4-neon", model_values)
         self.assertIn("opencode/big-pickle", model_values)
 
+        efforts = {c["value"]: c.get("efforts") for c in opts["model"]["choices"] if isinstance(c, dict)}
+        self.assertEqual(efforts["google-ai-plan/gemini-4-hydrogen"], ["low", "medium", "high", "xhigh"])
+        self.assertEqual(efforts["google-ai-plan/gemini-4-neon"], ["low", "medium", "high", "xhigh"])
+        self.assertEqual(efforts["google-ai-plan/gemini-4-carbon"], ["low", "medium", "high"])
+        self.assertEqual(efforts["google-ai-plan/gemini-3.5-flash-lite"], ["minimal", "low", "medium", "high"])
+
         codemode_values = [c["value"] for c in opts["codeMode"]["choices"]]
         self.assertEqual(codemode_values, ["full", "repl", "agents"])
         self.assertEqual(opts["codeMode"]["default"], "")
@@ -162,7 +168,11 @@ class LaunchWrapperTests(unittest.TestCase):
         stub = Path(cls.tmp.name) / "opencode2"
         stub.write_text(
             "#!/usr/bin/env bash\n"
-            "jq -nc --arg args \"$*\" --arg cfg \"${OPENCODE_CONFIG_CONTENT-}\" '{$args, $cfg}'\n"
+            "m=\"${XDG_STATE_HOME-}/opencode/model.json\"\n"
+            "echo appended >> \"${XDG_STATE_HOME-}/opencode/prompt-history.jsonl\"\n"
+            "jq -nc --arg args \"$*\" --arg cfg \"${OPENCODE_CONFIG_CONTENT-}\" "
+            "--arg xdg \"${XDG_STATE_HOME-}\" --arg real \"${ATRIUM_OC2_REAL_XDG_STATE_HOME-unset}\" --slurpfile mj <(cat \"$m\" 2>/dev/null || echo '{}') "
+            "'{$args, $cfg, $xdg, $real, variant: ($mj[0].variant // {}), kv: ($xdg != \"\" and ($xdg | test(\"atrium-opencode2-state\")))}'\n"
         )
         stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
         cls.path = f"{cls.tmp.name}{os.pathsep}{os.environ['PATH']}"
@@ -189,6 +199,119 @@ class LaunchWrapperTests(unittest.TestCase):
         out = self.wrap("--atrium-model", "google-ai-plan/gemini-4-neon", "--atrium-effort", "high", "--", "--auto")
         self.assertEqual(out["args"], "--standalone --auto")
         self.assertEqual(json.loads(out["cfg"]), {"model": "google-ai-plan/gemini-4-neon#high"})
+
+    def _state_wrap(self, real_state, *args, extra_env=None):
+        env = {**os.environ, "PATH": self.path, "XDG_STATE_HOME": str(real_state), "TMPDIR": str(real_state.parent)}
+        env.update(extra_env or {})
+        env.pop("OPENCODE_CONFIG_CONTENT", None)
+        r = subprocess.run(["bash", LAUNCHER, *args], env=env, check=True, capture_output=True, text=True)
+        return json.loads(r.stdout)
+
+    def test_requested_effort_beats_remembered_variant_per_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            real = Path(d) / "state"
+            (real / "opencode").mkdir(parents=True)
+            original = '{"variant":{"google-ai-plan/gemini-4-hydrogen":"high","other/x":"low"}}'
+            (real / "opencode" / "model.json").write_text(original)
+            (real / "opencode" / "kv.json").write_text("{}")
+            for model, effort in [("google-ai-plan/gemini-4-hydrogen", "medium"), ("google-ai-plan/gemini-4-neon", "xhigh")]:
+                out = self._state_wrap(real, "--atrium-model", model, "--atrium-effort", effort, "--")
+                self.assertTrue(out["kv"])
+                self.assertEqual(out["variant"][model], effort)
+                self.assertEqual(out["variant"]["other/x"], "low")
+                self.assertEqual(json.loads(out["cfg"])["model"], f"{model}#{effort}")
+            self.assertEqual((real / "opencode" / "model.json").read_text(), original)
+
+    def test_effort_without_model_or_effort_leaves_state_home_alone(self):
+        with tempfile.TemporaryDirectory() as d:
+            real = Path(d) / "state"
+            (real / "opencode").mkdir(parents=True)
+            out = self._state_wrap(real, "--atrium-model", "a/b", "--")
+            self.assertEqual(out["xdg"], str(real))
+
+    @staticmethod
+    def _alive(out):
+        # the stub exits right away; pin its dir to this live test process
+        Path(out["xdg"], "pid").write_text(str(os.getpid()))
+
+    def test_concurrent_launches_keep_their_own_state(self):
+        with tempfile.TemporaryDirectory() as d:
+            real = Path(d) / "state"
+            (real / "opencode").mkdir(parents=True)
+            (real / "opencode" / "model.json").write_text('{"variant":{}}')
+            m = "google-ai-plan/gemini-4-hydrogen"
+            a = self._state_wrap(real, "--atrium-model", m, "--atrium-effort", "medium", "--")
+            self._alive(a)
+            b = self._state_wrap(real, "--atrium-model", m, "--atrium-effort", "medium", "--")
+            self.assertNotEqual(a["xdg"], b["xdg"])
+            self.assertEqual(json.loads(Path(a["xdg"], "opencode", "model.json").read_text())["variant"][m], "medium")
+            self.assertEqual(oct(Path(a["xdg"]).stat().st_mode & 0o777), "0o700")
+
+    def test_dead_pid_dirs_are_pruned_live_ones_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            real = Path(d) / "state"
+            (real / "opencode").mkdir(parents=True)
+            pool = Path(d) / f"atrium-opencode2-state-{os.getuid()}"
+            dead, live = pool / "s.dead", pool / "s.live"
+            for p, pid in ((dead, "999999"), (live, str(os.getpid()))):
+                p.mkdir(parents=True)
+                (p / "pid").write_text(pid)
+            self._state_wrap(real, "--atrium-model", "a/b", "--atrium-effort", "low", "--")
+            self.assertFalse(dead.exists())
+            self.assertTrue(live.exists())
+
+    def test_nested_launch_resolves_real_state_and_keeps_parent_dir(self):
+        with tempfile.TemporaryDirectory() as d:
+            real = Path(d) / "state"
+            (real / "opencode").mkdir(parents=True)
+            (real / "opencode" / "model.json").write_text('{"variant":{"a/b":"high"}}')
+            outer = self._state_wrap(real, "--atrium-model", "a/b", "--atrium-effort", "low", "--")
+            self.assertEqual(outer["real"], str(real))
+            self._alive(outer)
+            inner = self._state_wrap(
+                Path(outer["xdg"]), "--atrium-model", "a/b", "--atrium-effort", "medium", "--",
+                extra_env={"ATRIUM_OC2_REAL_XDG_STATE_HOME": outer["real"], "TMPDIR": str(real.parent)},
+            )
+            self.assertEqual(inner["real"], str(real))
+            self.assertEqual(inner["variant"]["a/b"], "medium")
+            self.assertTrue(Path(outer["xdg"], "opencode", "model.json").is_file())
+
+    def test_users_prompt_history_and_files_are_never_linked_or_touched(self):
+        with tempfile.TemporaryDirectory() as d:
+            real = Path(d) / "state"
+            (real / "opencode" / "prompt-media").mkdir(parents=True)
+            hist = real / "opencode" / "prompt-history.jsonl"
+            hist.write_text("mine\n")
+            (real / "opencode" / "service.json").write_text("{}")
+            (real / "opencode" / "model.json").write_text("{}")
+            out = self._state_wrap(real, "--atrium-model", "a/b", "--atrium-effort", "low", "--")
+            self.assertEqual(hist.read_text(), "mine\n")
+            priv = Path(out["xdg"], "opencode")
+            self.assertEqual(sorted(p.name for p in priv.iterdir() if p.is_symlink()), [])
+            self.assertFalse((priv / "service.json").exists())
+            self.assertFalse((priv / "prompt-media").exists())
+
+    def test_linux_unset_xdg_state_home_uses_home_default_and_reports_it_empty(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "home"
+            (home / ".local" / "state" / "opencode").mkdir(parents=True)
+            (home / ".local" / "state" / "opencode" / "model.json").write_text('{"variant":{"a/b":"high"}}')
+            env = {**os.environ, "PATH": self.path, "HOME": str(home), "TMPDIR": d}
+            for k in ("XDG_STATE_HOME", "ATRIUM_OC2_REAL_XDG_STATE_HOME", "OPENCODE_CONFIG_CONTENT"):
+                env.pop(k, None)
+            r = subprocess.run(["bash", LAUNCHER, "--atrium-model", "a/b", "--atrium-effort", "low", "--"],
+                               env=env, check=True, capture_output=True, text=True)
+            out = json.loads(r.stdout)
+            self.assertEqual(out["real"], "")
+            self.assertEqual(out["variant"]["a/b"], "low")
+
+    def test_inline_model_variant_without_effort_flag_still_overrides(self):
+        with tempfile.TemporaryDirectory() as d:
+            real = Path(d) / "state"
+            (real / "opencode").mkdir(parents=True)
+            (real / "opencode" / "model.json").write_text('{"variant":{"a/b":"high"}}')
+            out = self._state_wrap(real, "--atrium-model", "a/b#medium", "--")
+            self.assertEqual(out["variant"]["a/b"], "medium")
 
     def test_sets_agent_model_and_merges_existing_config(self):
         existing = {"provider": {"atrium_x": {"name": "X"}}, "agents": {"plan": {"mode": "primary"}}}

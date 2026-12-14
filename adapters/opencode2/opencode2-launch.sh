@@ -109,4 +109,54 @@ if [ "$HAS_PATCH" -eq 1 ] && command -v jq >/dev/null 2>&1; then
   fi
 fi
 
+# The TUI reads the remembered per-model variant from
+# $XDG_STATE_HOME/opencode/model.json ahead of OPENCODE_CONFIG_CONTENT, and 2.x
+# has no --model/--variant flag. So the requested effort wins through a private
+# per-launch state home holding COPIES of model.json and kv.json with
+# variant[model] set. Nothing is symlinked: the TUI appends to / deletes state
+# files, and those writes must never reach the user's real state. What the
+# session loses: prompt history, prompt media, locks, pty and service
+# registration state (prompt history of a launch is not carried back).
+# The real state home rides in ATRIUM_OC2_REAL_XDG_STATE_HOME (empty = unset)
+# so a nested launch, or a tool that wants it, resolves the real one.
+# Needs jq; without it the config-only behaviour stays.
+VAR_MODEL="${MODEL%%#*}"
+VAR_EFFORT="$EFFORT"
+if [ -z "$VAR_EFFORT" ] && [[ "$MODEL" == *"#"* ]]; then
+  VAR_EFFORT="${MODEL#*#}"
+fi
+if [ -n "$VAR_MODEL" ] && [ -n "$VAR_EFFORT" ] && command -v jq >/dev/null 2>&1; then
+  if [ "${ATRIUM_OC2_REAL_XDG_STATE_HOME+set}" = set ]; then
+    REAL_HOME_STATE="$ATRIUM_OC2_REAL_XDG_STATE_HOME"
+  else
+    REAL_HOME_STATE="${XDG_STATE_HOME-}"
+  fi
+  REAL_STATE="${REAL_HOME_STATE:-$HOME/.local/state}/opencode"
+  POOL="${TMPDIR:-/tmp}"
+  POOL="${POOL%/}/atrium-opencode2-state-$(id -u)"
+  if mkdir -p -m 700 "$POOL" 2>/dev/null; then
+    for d in "$POOL"/*/; do
+      [ -f "${d}pid" ] || continue
+      p="$(cat "${d}pid" 2>/dev/null || true)"
+      case "$p" in ''|*[!0-9]*) continue ;; esac
+      kill -0 "$p" 2>/dev/null || rm -rf "${d:?}"
+    done
+    if PRIV_ROOT="$(mktemp -d "$POOL/s.XXXXXXXX" 2>/dev/null)" && mkdir -m 700 "$PRIV_ROOT/opencode"; then
+      [ ! -f "$REAL_STATE/kv.json" ] || cp "$REAL_STATE/kv.json" "$PRIV_ROOT/opencode/kv.json" 2>/dev/null || true
+      SRC='{}'
+      [ ! -f "$REAL_STATE/model.json" ] || SRC="$(cat "$REAL_STATE/model.json" 2>/dev/null || echo '{}')"
+      if printf '%s' "$SRC" | jq -ce --arg m "$VAR_MODEL" --arg e "$VAR_EFFORT" \
+           'select(type == "object") | .variant = ((.variant // {}) + {($m): $e})' \
+           >"$PRIV_ROOT/opencode/model.json.tmp" 2>/dev/null \
+         && mv "$PRIV_ROOT/opencode/model.json.tmp" "$PRIV_ROOT/opencode/model.json"; then
+        printf '%s' "$$" >"$PRIV_ROOT/pid"
+        export ATRIUM_OC2_REAL_XDG_STATE_HOME="$REAL_HOME_STATE"
+        export XDG_STATE_HOME="$PRIV_ROOT"
+      else
+        rm -rf "${PRIV_ROOT:?}"
+      fi
+    fi
+  fi
+fi
+
 exec opencode2 --standalone "$@"

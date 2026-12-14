@@ -137,6 +137,19 @@ try {
 }
 check("guard: shell.create.before refuses too", shellRefused === "refused by the guard");
 
+const stateEnv = async (real) => {
+  if (real === undefined) delete process.env.ATRIUM_OC2_REAL_XDG_STATE_HOME;
+  else process.env.ATRIUM_OC2_REAL_XDG_STATE_HOME = real;
+  const env = { XDG_STATE_HOME: "/private/launch-state", KEEP: "1" };
+  await registry.shell["create.before"]({ command: "echo hi", cwd: "/work", timeout: 1, shell: "zsh", env });
+  return env;
+};
+check("shell env: real XDG_STATE_HOME restored for child tools", (await stateEnv("/real/state")).XDG_STATE_HOME === "/real/state");
+check("shell env: unset real state falls back to ~/.local/state", (await stateEnv("")).XDG_STATE_HOME === join(homedir(), ".local", "state"));
+check("shell env: untouched when launched without the wrapper", (await stateEnv(undefined)).XDG_STATE_HOME === "/private/launch-state");
+check("shell env: other vars preserved", (await stateEnv("/real/state")).KEEP === "1");
+delete process.env.ATRIUM_OC2_REAL_XDG_STATE_HOME;
+
 const lastCwd = () => /--cwd (\S+)/.exec(readFileSync(guards, "utf8").trim().split("\n").at(-1))[1];
 await guarded("shell", { command: "echo a", workdir: "~" });
 check("guard: ~ workdir expands to home", lastCwd() === homedir(), lastCwd());
