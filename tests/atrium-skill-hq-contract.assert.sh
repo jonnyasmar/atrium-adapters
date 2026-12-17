@@ -23,6 +23,10 @@ require "$skill" 'references/hq.md' 'SKILL.md must point at references/hq.md'
 
 for flag in \
   'task delegate --title' '--brief' '--to <staff-slug>' '--workspace' \
+  'task delegate --location' 'agent message <pane>@' 'run message <run>@' \
+  'task answer ATR-' 'task set-done --run-id <run>@' 'run cancel <run>@' \
+  "your drawer on the director's machine" 'phone securely paired with that machine' \
+  'Permission approvals still require skymini' \
   'hq hire <name> --description' '--instructions' '--adapter <name>' '--skill' \
   'hq let-go' 'hq bring-back' \
   'routine create --title' '--prompt' '--self' '--agent <staff-slug>' '--cron' '--every' '--at' '--in' '--done-when' 'routine done <card>' \

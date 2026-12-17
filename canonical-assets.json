@@ -33,7 +33,7 @@
       "remotePath": "skills/atrium/references/chat-canvas-fence.md",
       "target": "adapter-skill-reference",
       "destName": "chat-canvas-fence.md",
-      "sha256": "27f76d9d4fbee35c5037ef5a121c9b045cf2da20b993fa01ebc15d39c1b12a14"
+      "sha256": "bb79b5350955dccf39c7b05f365245aed087b46060a832c3eeabcbca32649bba"
     },
     {
       "id": "atrium-skill-chat-html-pages",
@@ -82,7 +82,7 @@
       "remotePath": "skills/atrium/references/hq.md",
       "target": "adapter-skill-reference",
       "destName": "hq.md",
-      "sha256": "23685efdf5aa21e3b745539a43639dbcbb1b2af40178b06f7ba37750eee912fa"
+      "sha256": "652113b5397fc02c0cf555cdca206c1a3e806dae4c4785cb62113aabbfc438c8"
     },
     {
       "id": "atrium-skill-dashboard-design",
