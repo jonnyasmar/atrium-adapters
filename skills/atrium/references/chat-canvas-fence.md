@@ -205,14 +205,25 @@ The same two custom actions as notes (`send_to_agent`, `atrium_command`), with o
 - There's no note to carry a `sendFraming`, so framing defaults to `{payload}`. Pass `framing` in the action params if you want a wrapper. `{noteId}` / `{noteTitle}` have nothing to resolve to here.
 - The turn arrives to you with a system header — `[from inline chat artifact in pane <paneId>]`, a blank line, then the payload. It's the same envelope shape as a canvas note's, so you can recognise which surface a submission came from without tracking it yourself.
 - `atrium_command` is unchanged — see the URI table in `notes-interactive-ui.md`.
-- **You must include a submit affordance.** Nothing renders a default "send" footer. A canvas with no `send_to_agent` button is a display, not a form — which is fine if that's what you meant, and a dead end if it isn't.
+- **Provide a submit action for a custom form.** Plain `Question` elements supply their own Send. A canvas with no `send_to_agent` button is a display, not a form — which is fine if that's what you meant, and a dead end if it isn't.
 - Action params read state with `{"$state": "/pointer"}`; `$bindState` is render-time only. Same rule, same trap, as notes.
 
 ## Mark each question
 
-A plain list of questions (a title, the question, a few options, your pick) uses the canvas's `Question` elements. Mark parts with `"ask"` when a question needs your own layout: pictures to choose between, a slider beside a chart, several fields that belong together. Put `"ask"` beside the `type` of the element that holds each question: one part per decision, holding its text, its fields and its own send buttons.
+**Default to a plain `Question`.** If the owner can decide from a sentence and short options, use it. Use a rich question (a marked part) only when the owner needs to see the layout, UI, data, trend, before/after or numeric trade-off to decide, or needs a control to set a value (slider or number). A number in the prose alone doesn't warrant a chart.
 
-**Show the Why, don't just tell it.** A `Question`'s `why` is its reasoning in words (300 characters or fewer). Its children are the Why's visuals: any display elements (a metric row, a chart, a small table, `Tabs` of them), drawn in the same folded Why under the words wherever the desktop draws the form. Use them when a number or a trend makes the case better than a sentence. Keep them small: one row of metrics or one chart is usually enough. Where the canvas isn't at hand (a sidebar flyout away from the chat), the desktop says each visual in a text line, so give charts a `title` and tables a `caption`. The phone doesn't show a Why's visuals yet, so keep the reason in `why` too. The form's limits still hold: the question under 140 characters, option details at most 90, at most five questions per form.
+**Read it away from the chat.** Give each decision a short title, a question line naming the action and target, and the context that changes the answer. Put shared context in the paragraph immediately above the fence. Include the consequence of each choice and any deadline or recommendation that matters. If “this”, “above” or “option B” needs the chat to make sense, rewrite it. The next-turn reminder about thin wording is advisory.
+
+| Decision | Good | Bad |
+| --- | --- | --- |
+| Plain · Release timing | “Ship 1.4 tonight? Tests pass, but support returns Monday.” Offer Tonight and Monday. | “Ship it?” with a decorative test chart. |
+| Plain · Export format | “Which format should payroll download? Finance imports CSV directly. XLSX preserves formulas.” | Two file icons marked A and B with “Which one?” |
+| Rich · Board layout | “Which layout keeps overdue work visible at phone width?” Show both layouts at 390 px with the same cards and label the choices. | “Rows or columns?” with the previews back in chat. |
+| Rich · Cache budget | “What cache limit should we set? Above 300 MB the hit rate barely improves.” Show the measured curve and a 100–500 MB slider. | “Set it here” with an unlabeled slider, or a yes/no that hides the curve. |
+
+Put `"ask"` beside the `type` of the element holding each rich question. Include its text, visuals, fields and send buttons in that part.
+
+**Use Why for optional evidence.** Keep decision-critical evidence visible on a marked page. A `Question`'s `why` is its reasoning in words (300 characters or fewer). Its children are the Why's visuals: any display elements (a metric row, a chart, a small table, `Tabs` of them), drawn in the same folded Why under the words wherever the desktop draws the form. Use them when a number or a trend makes the case better than a sentence. Keep them small: one row of metrics or one chart is usually enough. Where the canvas isn't at hand (a sidebar flyout away from the chat), the desktop says each visual in a text line, so give charts a `title` and tables a `caption`. The phone doesn't show a Why's visuals yet, so keep the reason in `why` too. The form's limits still hold: the question under 140 characters, option details at most 90, at most five questions per form.
 
 ```json
 "grace": {
@@ -244,7 +255,7 @@ A plain list of questions (a title, the question, a few options, your pick) uses
 }
 ```
 
-- atrium then tracks each marked part as its own ask: it counts as waiting on the owner, and the owner can answer one and leave the rest. Every decision gets its own part.
+- A form of marked parts tracks each decision separately. To mix plain and rich questions in one stepped desktop form, put the plain `Question` and the titled marked group beside each other in a `Stack`. A marker around the plain questions names the form. In a mixed form the owner sends one ordered set of answers. Use clear button labels and keys because answers use native question values. Each independent numeric field gets a step.
 - `id` is your name for the question (the element key if you leave it out). Add a short `title` when the part's own text doesn't say what it asks.
 - **Asks that stand alone.** The owner often answers away from your chat: in HQ, the composer's asks drawer, Activity, a notification, or the phone's dock and Live Activity. There each ask shows its title, its question line under it, and its context. Write all three to make sense without the chat:
   - **The question line** is the part's own words: a `Text` inside it that asks the question as a sentence ("Which failure do I chase first?" under the title "Fix first"). A part with only a title and buttons lists as just "Fix first". When that happens, atrium tells you once, on your next turn.
@@ -258,8 +269,8 @@ A plain list of questions (a title, the question, a few options, your pick) uses
   - A part with one send button and fields (inputs, a radio, checkboxes, a slider) is answered by its fields: atrium hides that button and presses it, with what the fields hold, when the owner sends. A value you fill in through the canvas `state` shows as your suggestion until the owner changes it.
   - Choices inside a question take atrium's question style whatever `variant` you give them: choice buttons, a `Radio` list and a list of `Checkbox`es draw as the question's option rows, numbered for the 1–9 keys. Other buttons and controls keep your look.
   - The steps replace any `Tabs` you put around the parts; `Tabs` inside a part stay. Don't author a Send button outside the parts: atrium's footer is the only Send, and a send outside every part is hidden.
-  - Each part's answer reaches you as its own answer. Parts the owner leaves unanswered stay open and come later.
-  - A single-question canvas still sends on its own choice button.
+  - Send answered leaves the other questions open.
+  - On desktop even a single choice waits for Send.
 - On a dashboard, give each new question a fresh element key: a finished one doesn't reopen when you edit it.
 - A plain question the owner could answer in a word or a pick from a short list is still a one-`Question` canvas, not your harness's question tool: the tool's prompt isn't tracked, so it never reaches For you or his phone.
 
@@ -289,7 +300,7 @@ A spec whose JSON never parses is a different failure: you get an error in the a
 The three slips behind most broken canvases in a week of real chats. The first one hid a new director's very first question.
 
 - **`Text` takes `content`, not `text`.** Heading, Label and Badge take `text`; `Text` takes `content`. atrium 0.364 and later reads a `Text`'s `text` as its `content` (`content` wins when both are given), but older versions don't draw it, so write `content`.
-- **There is no `Ask` component.** A question is the element you mark with `"ask"` beside its `type` (see [Mark each question](#mark-each-question)), usually a `Stack` holding the question's text, its fields and its send buttons. `"type": "Ask"` is an unknown component and draws nothing.
+- **There is no `Ask` component.** Use `Question` by default. A rich question is the element you mark with `"ask"` beside its `type` (see [Mark each question](#mark-each-question)), usually a `Stack` holding the question's text, its fields and its send buttons. `"type": "Ask"` is an unknown component and draws nothing.
 - **`Text`'s `tone` is `default`, `muted`, `success`, `destructive` or `warning`.** Nothing else: no `info`, no `error`. `warning` draws in atrium 0.364 and later; older versions reject it, so use `muted` or a `Badge` with `variant: "warning"` when in doubt.
 
 ## What NOT to do

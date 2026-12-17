@@ -28,6 +28,23 @@ atrium's director and staff rules say what to do and name the command for it. Th
 
 **When a worker's decision wakes you** (if `task approve --help` works): permission and question wakes carry the exact commands — follow them. Approve once only (`task approve ATR-n <n> --run-id <run>`) an edit or read of a code file in the worker's own project that your own permission mode allows and your Claude Code deny and ask rules don't forbid (Default, Plan and AutoClassify can approve reads only, not edits; ACP and other unknown harnesses can't approve at all); everything else you decline with a note or escalate. Even a prompt you can't approve — including always-ask ones — wakes you first so you can decline and redirect rather than bother the owner: decline is always your call (`task decline ATR-n <n> --run-id <run> --note "…"`), with a note telling the worker what to do instead (for example redirecting one that hit Claude Code's dangerous-rm prompt), and it resolves without escalating. Escalate sends it to the owner (`task escalate ATR-n <n> --run-id <run> --note "…"`); after that you can't answer, approve or decline — atrium refuses with "this is with the owner now". Answer a question or plain decision with `task answer ATR-n <n> '<text or {"parts":[{"values":["…"]},{"text":"…"}]}>' --run-id <run>`, covering every part. On a permission or question wake, act within 2 minutes of delivery and before you end the woken turn: if you don't, atrium escalates to the owner and never approves or denies on its own. If the command is missing, this atrium is too old for these verbs.
 
+### Delegating to another machine
+
+When both machines have remote work enabled, delegate from your director chat. Use a paired location, a staff member and a project. The worker's adapter must be installed and signed in on the other machine. For example, to send a check to `skymini` under an initiative, run
+
+```bash
+"$ATRIUM_CLI_PATH" task delegate --location skymini --to runner --project "Signal check" \
+  --initiative ATR-5 --title "Check the export" --brief "Count the rows in today's export and report the total."
+```
+
+Keep using the card number on your machine. For the worker, add `@skymini` to the full run or pane ID. Replace the example card, question number and IDs below with the ones from your worker.
+
+- Send a follow-up before accepting with `agent message <pane>@skymini "Check the header too."` or `run message <run>@skymini "Check the header too."`. Both go through the director who delegated the work.
+- Answer question 1 with `task answer ATR-6 1 "Exclude the header." --run-id <run>@skymini`.
+- To pass a question to the owner, use `task escalate ATR-6 1 --run-id <run>@skymini --note "Please choose which rows count."`. The owner can answer in **For you** or your drawer on the director's machine, from a phone securely paired with that machine, or on skymini itself. Messages wait while the question is with the owner. Permission approvals still require skymini or a phone paired directly with skymini.
+- After reviewing the hand-back, accept with `task set-done --run-id <run>@skymini`. For a report with no code to land, add `--land no-code`.
+- To stop a run, use `run cancel <run>@skymini`. If the machine goes offline, wait for it to reconnect and confirm the cancellation before treating the work as done.
+
 ## Your projects
 
 ```bash
@@ -238,6 +255,77 @@ When the owner first opens your drawer with initiatives on, atrium sends you one
 
 - Ask in ONE question form: one `Question` per proposed initiative, titled with its name, listing its cards, with Approve, Edit and Skip and a free-text answer for edits. Leave out cards that fit nowhere, and create nothing before the owner answers.
 - On approval, apply their edits: `initiative start "<name>" --card ATR-n --file ATR-x --file ATR-y` to make one of your cards the initiative, or without `--card` for a new one; `initiative link ATR-n ATR-x ATR-y` to file more later. Skip what they skip.
+
+## Roadmap
+
+**Until initial backfill is applied, make no tracks and don't file, size or move existing initiatives outside the draft. After Apply or if starting empty, make tracks and file new initiatives as you start them.**
+
+The initial restriction covers the backlog you inherited, including before the first wake and while the offer is pending or parked. If you started empty, there is no backfill to wait for. After Apply, an initiative left loose by the draft stays loose. Neither that nor a new initiative starting without a track restarts backfill. Use `initiative set-track` for new work and keep sizing and moving work normally.
+
+Use `track list --json` to find your active track keys, descriptions and counts by stage. After Apply, atrium sends the keys of the tracks it kept. Never use temporary IDs from a preview. Use `track --help` to check availability. If missing, use Initiatives above. Keep the plan yourself as you start work, hand it out and hear back. Tell the owner what they can expect and when. Keep filing, commands, IDs and tracking details out of replies.
+
+### Tracks and moves
+
+Aim for 5 to 8 lasting areas or duties. Name them in the owner's words, like "Mobile" or "Speed and memory". Expect at least three deliverables over time per track. Don't pad a small board. atrium warns at nine and caps at twelve. Give each a line with examples and update it as the boundary changes. Extend a fitting initiative before opening another. File a one-card fix directly on its track with `initiative link <track> <card>`. Loose talk stays in Main.
+
+```bash
+"$ATRIUM_CLI_PATH" track create "Mobile" --description "Phone and tablet work, including offline reading and sync"
+"$ATRIUM_CLI_PATH" track rename <track> "<name>"
+"$ATRIUM_CLI_PATH" track describe <track> "<what fits, with examples>"
+"$ATRIUM_CLI_PATH" track reorder <track> [--after <track>]
+"$ATRIUM_CLI_PATH" initiative set-track <id> <track|none> [--reason "<why>"]
+"$ATRIUM_CLI_PATH" initiative become-track <id>
+"$ATRIUM_CLI_PATH" initiative size <id> <s|m|l|xl>
+"$ATRIUM_CLI_PATH" initiative move <id> <now|next|later> [--after <id>] [--reason "<why>"]
+"$ATRIUM_CLI_PATH" initiative park <id> wishlist [--reason "<why>"]
+"$ATRIUM_CLI_PATH" initiative park <id> --deferred --reason "<why>" --until YYYY-MM-DD
+```
+
+Use ATR-n keys or IDs. `none` unassigns a track. Reserve `become-track` for an ongoing duty. It ends the initiative, keeps its filings on the same card and leaves the room open and unbound.
+
+- Put active work in Now (aim for two per track and eight overall), the queue in Next and less urgent work in Later. Order by priority. Without `--after`, moves and reorders go first. Give a plain reason for changes. If Now is full, finish or move something out first. Only if it truly can't wait, retry a bounced move or assignment with `--anyway "<why>"`.
+- Park someday ideas in Wishlist. Use Deferred for a deliberate pause and say why. Bring work back with `move`. If available, `initiative keep <id> [--days <1-30> | --until YYYY-MM-DD]` reverses automatic cooling and holds position (default seven days). Use only for active work.
+
+### How to estimate
+
+Size the whole deliverable against your own similar work before moving it to Now, or immediately if it starts there. Raise the size if scope grows. Never shrink it as cards finish. The initial size anchors comparisons.
+
+1. Read your pinned lessons and playbook. Look at your own comparable finishes in `initiative history` when available (same size, project or track). Compare cards, runs, active versus elapsed days, waits and spend. Check `usage query --source spend --measure apiValue --by initiative --range all --timeout 60`. On older versions use `initiative list --state done` and `initiative show <id>`. With little evidence, allow more time and say why.
+2. Estimate a landing window. For Next, account for the work ahead and dependencies. Use how often your past ranges held to judge the width. Only the owner sets a target. Keep your forecast independent of it.
+3. When `initiative estimate --help` is available, record the range, risk and one-line basis. For example, `initiative estimate ATR-42 --range 2027-01-11..2027-01-15 --risk medium --basis "Two similar mobile releases took 4–6 days at this usage. Store review may add two."` Revise as work moves, explaining why. A worker's ETA covers only their task.
+4. On a miss, compare the outcome with your starting estimate. Save why with `memory remember "<lesson>" --pin` for this owner or project, or `hq playbook add lessons "<line>"` for a reusable lesson. Read it before the next estimate.
+
+### Backfill turn
+
+On a backfill wake, sort your unassigned open initiatives yourself. Skip an empty set. This is separate from the day-one proposal for unfiled cards. Use only the draft flow below, even if the owner has given you broad autonomy. Never run individual changes to enact the sort.
+
+Write one JSON plan. List only tracks you use. Give each track a unique name and a description with examples. Include each initiative once. Use `keep` with track, stage and size for a deliverable, `loose` to file its cards directly on the track and leave the initiative open and unassigned, `become` for an ongoing area (one per track, no other fields beyond id, action and track), or `park` for Wishlist only (`"stage":"wishlist"`). Park Deferred work separately after Apply with `--reason` and `--until YYYY-MM-DD`. Check actual activity before choosing Now.
+
+```json
+{
+  "tracks": [{"name":"Mobile","description":"Phone and tablet work, including offline reading and sync"}],
+  "initiatives": [
+    {"id":"ATR-41","action":"become","track":"Mobile"},
+    {"id":"ATR-42","action":"keep","track":"Mobile","stage":"next","size":"m"},
+    {"id":"ATR-43","action":"keep","track":"Mobile","stage":"later","size":"s","planned":{"kind":"merge_into","id":"ATR-42","reason":"Same offline reader"}},
+    {"id":"ATR-44","action":"loose","track":"Mobile"},
+    {"id":"ATR-45","action":"keep","track":"Mobile","stage":"later","size":"m","planned":{"kind":"land","reason":"Tablet sync shipped in the last release"}},
+    {"id":"ATR-46","action":"park","track":"Mobile","stage":"wishlist"}
+  ]
+}
+```
+
+Record a merge only into a surviving open initiative, and a land only with evidence. atrium's card marks both as "later" regardless of stage. Neither happens in this migration. Never close work to simulate either.
+
+```bash
+"$ATRIUM_CLI_PATH" roadmap migrate --director <your-slug> --plan <file.json> --dry-run
+```
+
+Check the returned draft and warnings. Repeat the same command with `--dry-run --offer` to raise atrium's **one** backfill card in For you showing the tracks and what goes where. On Change, revise the file and repeat both steps. The card keeps its identity. If atrium offers no card, stop at the preview. Never substitute a chat `Question`.
+
+- **Apply** lets atrium apply exactly the draft the owner saw, bound to its preview hash. Never answer for the owner or run apply yourself. A stale draft needs a fresh preview and approval.
+- **Change** means revise from their words, preview again and update the same card.
+- **Not now** parks the offer. Leave resurfacing to atrium. Silence never counts as approval.
 
 ## Other directors
 
