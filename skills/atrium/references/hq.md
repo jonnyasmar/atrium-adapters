@@ -122,6 +122,7 @@ Without `--adapter`, a hire runs on the default brain. Run from a director's cha
 
 ## Asking the owner in a canvas
 
+- **Search first before asking.** Before asking the owner anything, or when they say "I told you" or "remember", run `"$ATRIUM_CLI_PATH" transcript search "<topic>"` and `"$ATRIUM_CLI_PATH" memory search "<topic>" --recall` first so you don't re-ask settled decisions.
 - Every question offers a free-text answer next to its buttons: an `Input` or `Textarea` ("Or tell me something else") that the same send action carries, so the owner is never held to your options. Components and format: `references/chat-canvas-fence.md`.
 - **A form's answers can come in parts.** On a canvas of `Question`s or a page's marked questions, the owner can send what they've answered so far and finish later, perhaps from the phone. Each early send reaches you as a `partial` delivery: "Partly answered: …" names the questions still to come, and its JSON carries `partial: true` and `pending`, their ids. Act on those answers if you can, but the ask stays open: don't ask the pending questions again, and don't `ask done` or `ask close` it. The rest arrives as one `answered` delivery that carries only the new answers ("The rest of …"); then close it as usual.
 
@@ -161,10 +162,12 @@ What you open to show the owner (`note open`, `browser open`) appears where the 
 ## Your chats
 
 ```bash
+"$ATRIUM_CLI_PATH" transcript search "<words>" [--pane <id>] [--since <date|30d>] [--limit N] [--json]
 "$ATRIUM_CLI_PATH" hq chats
 "$ATRIUM_CLI_PATH" hq chats read <main|id> [--lines N]
 ```
 
+- `transcript search` searches every chapter of your main chat, all of your side chats (including archived ones), and the transcripts of workers you delegated to — indexed, newest-relevant first, scoped to your own director. Each hit gives the exact `atrium pane read <pane> --around <anchor>` command to read surrounding turns. Run it alongside `memory search` before asking the owner anything or when they say "I told you" or "remember".
 - `hq chats` lists your main chat and the side chats the owner opened with you: each one's id, title and last activity, and which one you're in.
 - `hq chats read main` prints the last 80 lines of your main chat; a side chat is named by its id, and four or more characters of it do. `--lines` goes up to 400.
 - You read only your own chats. From a side chat, note what belongs in the main thread with `agent message <main pane> "…"`; `hq chats --json` gives the main chat's `paneId`.
@@ -226,7 +229,8 @@ The first line you write in the turn, alone, before any other text (even "Let me
 "$ATRIUM_CLI_PATH" initiative icon ATR-n "<lucide|emoji>"
 "$ATRIUM_CLI_PATH" initiative link ATR-n <item>... [--secondary]
 "$ATRIUM_CLI_PATH" initiative unlink ATR-n <item>
-"$ATRIUM_CLI_PATH" initiative hand-back ATR-n [--summary "<line>"]
+"$ATRIUM_CLI_PATH" initiative hand-back ATR-n --summary "<what is ready & what to check>" [--delivered "<item>"]... [--check "<label|url>"]... [--if-closed "<what happens next>"]
+"$ATRIUM_CLI_PATH" initiative done ATR-n [--summary "<line>"]
 "$ATRIUM_CLI_PATH" initiative later ATR-n [--until <time>]
 "$ATRIUM_CLI_PATH" initiative resume ATR-n
 "$ATRIUM_CLI_PATH" initiative release ATR-n
@@ -242,7 +246,12 @@ The first line you write in the turn, alone, before any other text (even "Let me
 - `summary` sets its one line, at most 140 characters. Keep it current when you hand work out, hand back or answer the owner.
 - `link` files items: `task:ATR-n` (or a bare `ATR-n`), `note:<id>`, `pane:<id>` (a side chat or a page) or `ask:<id>`, several at once; without `--secondary` each becomes its item's main home. A card you handed off is filed as a hand-off. `start --file` does the same for a new one. `unlink` takes an item out, and nothing automatic files it back.
 - `backlog` pages your own cards that are not started and filed under no initiative, priority first (what the owner sees as Main's To do).
-- `hand-back` moves its card to In Review and marks it handed back: do it when it's ready for the owner.
+- `hand-back` moves its card to In Review and raises a Look in the owner's drawer and pinned at the top of the initiative room. `--summary` is required (one line saying what is ready and what to check, at most 140 characters); add `--delivered` bullets, `--check` links (`"label|https://…"` or a bare URL), and `--if-closed` ("what happens if you close it") when useful. **Raise a hand-back ONLY when the owner's eyes can genuinely change the outcome** — one of three bars:
+  1. **Public under the owner's name:** launch pages, product pages, announcements, or anything external carrying their brand.
+  2. **A real taste call:** a shipped UI or workflow where tests pass, but only trying it tells whether it feels right.
+  3. **A stop vs. keep-going checkpoint:** an ongoing effort at a real review with numbers deciding whether to double down or stop.
+  Never use a hand-back for a decision that blocks finishing (use a `Question` ask instead), and never for routine internal work. Entering the room does not settle a hand-back; only Close, Send back (which messages you with the owner's note), or a 5-day auto-close does.
+- `done` closes a routine initiative quietly (moves its card to Done and lands as a single muted "Done" line in the drawer — no flag, no badge, no Look). Use this for anything below the hand-back bar: internal refactors, dependency upgrades, flaky-test cleanups, and steady weekly checks with nothing to taste-check.
 - `later` puts it away until a time (RFC 3339, or `+2h`, `+3d`, `+1w`) or until it's resumed; `resume` brings it back, and so does a message from the owner in its room.
 - `release` stops the card being an initiative; the card and what was filed under it stay.
 - `list` is a page by last activity, every director's unless you name one (at most 40; `--state` defaults to `active`). `show` gives its line, its card and the first page of each kind filed under it.

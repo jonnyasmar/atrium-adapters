@@ -27,6 +27,7 @@ Each bucket is one top-level verb. Run `<verb> --help` for its full surface.
 - **`usage`** — Query usage, inspect coverage, ask for a query, and manage Usage boards and widgets. Read `references/usage.md` for chart frames, snapshot vs. live data, formulas and provenance.
 - **`task`** — Kanban task cards with statuses, priorities, labels, comments, workspace scoping. Human IDs like `ATR-12` alongside UUIDs.
 - **`pane`** — Create, read, write, focus, close, rename, resize, split panes (terminals, editors, browsers, agent sessions). `pane read` returns what the user sees: a terminal's rendered text, or an agent chat's whole transcript, compactions included. `--lines N` (default 200), `--offset N` to page back, `--from-start` to read from the oldest line. Your own chat's earlier chapters: **Searching past sessions** below.
+- **`transcript`** — Indexed full-text search across your history (`transcript search "<words>"`): every chapter of your main chat, side chats, and delegated worker runs, ranked newest-relevant first, with exact `pane read --around <anchor>` commands.
 - **`note`** — Workspace-scoped notes in four modes (markdown, sketch, canvas, html): new / list / read / write / search / open / delete / `canvas-patch` / history. Markdown supports mermaid via fenced code blocks. See **Notes** below.
 - **`room`** — List, switch, close rooms.
 - **`workspace`** — List, create, switch, delete workspaces (project directories with their own pane layouts).
@@ -394,7 +395,7 @@ Anything that waits on the owner goes in For you as a tracked ask, never only as
 
 ## Inline interactive canvases in chat
 
-An ask must make sense on its own: the owner often answers it from HQ, the asks drawer, a notification or the phone, away from your chat. Give each question a sentence that asks it, and write the paragraph just above the canvas as its context; atrium carries that paragraph with the ask (see "Asks that stand alone" in `references/chat-canvas-fence.md`).
+An ask must make sense on its own: the owner often answers it from HQ, the asks drawer, a notification or the phone, away from your chat. Give each question a sentence that asks it, always give any multi-part ask a short group title (`"title": "…"` on the canvas spec or `"ask": { "title": "…" }` on a wrapper `Stack` around `Question` elements) for its container header bar, and write the paragraph just above the canvas as its context; atrium carries that paragraph with the ask (see "Asks that stand alone" in `references/chat-canvas-fence.md`).
 
 Your asks still waiting on the owner arrive with your prompts, with their ages. Close each one that's settled: `atrium ask done <id>` once you've acted on its answer; for one the owner never answered, `atrium ask close <id>` with `--answered-in-chat`, `--replaced` or `--withdrawn` (no longer needed). A `partial` delivery is part of a form's answers: the questions in its `pending` list are still to come, so the ask stays open. Don't ask them again or close it until its final `answered` delivery, which carries only the rest.
 
@@ -426,7 +427,16 @@ When the user asks you to *create a skill*, *save this as a skill*, or *add a sk
 
 ## Searching past sessions
 
-**Your own chat first.** Before asking the user to repeat something, look back through your chat. A long chat runs in **chapters**: when it moves onto a fresh engine session, usually because it grew long or switched brains, atrium starts a new chapter in the same pane. Its first turn opens with an `ATRIUM ENGINE EPOCH HANDOFF` block: the last chapter's summary, the plan, open tasks and recent user messages, and the commands to look back. Earlier chapters stay readable; carry on as one conversation.
+**Search before you ask.** Before asking the owner anything — or whenever they say "I told you", "remember", or reference a past decision — run `atrium transcript search` and `atrium memory search` first:
+
+```bash
+"$ATRIUM_CLI_PATH" transcript search "holiday budget" [--since 30d] [--limit 10] [--json]
+"$ATRIUM_CLI_PATH" memory search "holiday budget" --recall --json
+```
+
+- `transcript search` searches every chapter of your main chat, your side chats, and your delegated workers' transcripts in one indexed command, newest-relevant first. Each hit prints director/pane, chapter, timestamp, snippet, and the exact `atrium pane read <pane> --around <anchor>` command to open full context. Flags: `--director <slug>` (owner only across directors), `--pane <id>`, `--since <iso|7d|30d|1y>`, `--limit N`, `--json`.
+
+**Your own chat chapters.** A long chat runs in **chapters**: when it moves onto a fresh engine session, usually because it grew long or switched brains, atrium starts a new chapter in the same pane. Its first turn opens with an `ATRIUM ENGINE EPOCH HANDOFF` block: the last chapter's summary, the plan, open tasks and recent user messages, and the commands to look back. Earlier chapters stay readable; carry on as one conversation.
 
 If `pane read --help` lists `--search`:
 
