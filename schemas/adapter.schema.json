@@ -249,7 +249,7 @@
         },
         "managedRuntime": {
           "type": "string",
-          "description": "Optional. Names a runtime atrium downloads and owns, for transports whose server is a separate executable from the adapter's `binary` (e.g. antigravity's ACP server is not `agy`). Resolution order is user override path, then managed install, then `binaryDiscovery`.",
+          "description": "Retired. atrium 0.377 and later accept and ignore it. It used to name a runtime atrium downloaded for a transport whose server is a separate executable from the adapter's `binary`. Kept so older manifests still validate; new manifests should omit it.",
           "minLength": 1
         },
         "binaryDiscovery": {

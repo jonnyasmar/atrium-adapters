@@ -15,12 +15,21 @@
 #   inject <event>       hook-server context delivery (inject-context.sh)
 #   guard                catastrophic-command guard (`atrium guard check`)
 #
+#   background <mode> …  an async copy of a prompt hook in settings.json; it
+#                        stands down when atrium's launch passed the
+#                        synchronous ones (ATRIUM_CLAUDE_PROMPT_HOOKS, hooks.sh)
+#
 # Builtins only until the guards pass: outside atrium this costs one bash.
 
 # Grok sets GROK_HOOK_EVENT on every hook it runs, including the ones it reads
 # from this settings file. It has its own atrium hooks, so these are only
 # duplicates there.
 [ -z "${GROK_HOOK_EVENT:-}" ] || exit 0
+
+if [ "${1:-}" = background ]; then
+  [ -z "${ATRIUM_CLAUDE_PROMPT_HOOKS:-}" ] || exit 0
+  shift
+fi
 
 # Started from PowerShell or cmd (Claude Code without Git Bash, say), nothing
 # set up the PATH Git Bash would have.

@@ -168,6 +168,9 @@ jobs:
       - name: Validate Claude root bypass compatibility
         run: bash tests/claude-root-bypass.assert.sh
 
+      - name: Validate Claude prompt hooks split (native quick reply)
+        run: bash tests/claude-prompt-hooks.assert.sh
+
       - name: Validate Claude hook entry guards
         run: bash adapters/claude-code/tests/hook-entry/assert.sh
 

@@ -95,6 +95,9 @@ check_shape() {
 }
 check_shape "grok" "$GROK_WIN" "$TMP/grok-win/.grok"
 check_shape "claude-code" "$CLAUDE_WIN" "$TMP/claude-win/.claude"
+CLAUDE_PROMPT_WIN="$TMP/claude-win/.claude/atrium-prompt-hooks.json"
+CLAUDE_PROMPT_POSIX="$TMP/claude-posix/.claude/atrium-prompt-hooks.json"
+check_shape "claude-code prompt hooks" "$CLAUDE_PROMPT_WIN" "$TMP/claude-win/.claude"
 
 # The global config and the shim it runs name no atrium instance: installing
 # from another instance's data dir writes the same bytes.
@@ -203,6 +206,7 @@ ENVS=(
   "stray-pane:ATRIUM_PANE_ID=stray"
   "chat:ATRIUM=1 ATRIUM_PANE_ID=pane-1 ATRIUM_CHAT_SDK_HOOKS=1"
   "cursor:ATRIUM=1 ATRIUM_PANE_ID=pane-1 CURSOR_INVOKED_AS=cursor-agent"
+  "tui:ATRIUM=1 ATRIUM_PANE_ID=pane-1 ATRIUM_CLAUDE_PROMPT_HOOKS=1"
 )
 
 # Pairs every POSIX handler with the Windows handler in the same slot and runs
@@ -228,6 +232,18 @@ GROK_PAYLOAD='{"hookEventName":"pre_tool_use","sessionId":"s1","toolName":"bash"
 CLAUDE_PAYLOAD='{"session_id":"s1","transcript_path":"/tmp/t.jsonl","cwd":"/tmp","tool_name":"Bash","tool_input":{"command":"ls"},"prompt":"hi"}'
 check_parity "grok" "$GROK_POSIX" "$GROK_WIN" "$GROK_PAYLOAD"
 check_parity "claude-code" "$CLAUDE_POSIX" "$CLAUDE_WIN" "$CLAUDE_PAYLOAD"
+check_parity "claude-code prompt hooks" "$CLAUDE_PROMPT_POSIX" "$CLAUDE_PROMPT_WIN" "$CLAUDE_PAYLOAD"
+
+# A terminal pane runs the synchronous prompt hooks from the --settings file;
+# the background copies in settings.json stay silent there.
+copies_ran=""
+while IFS= read -r wcmd; do
+  out="$(run_hook windows "$wcmd" "$CLAUDE_PAYLOAD" ATRIUM=1 ATRIUM_PANE_ID=pane-1 ATRIUM_CLAUDE_PROMPT_HOOKS=1)"
+  [ "$out" = "|" ] || copies_ran="$copies_ran ${wcmd#* * }=>$out"
+done < <(jq -r '.hooks.UserPromptSubmit[].hooks[].command' "$CLAUDE_WIN")
+expect "claude-code prompt copies stay silent in a terminal pane" "" "$copies_ran"
+expect "claude-code Windows prompt copies run in the background" "true" \
+  "$(jq '[.hooks.UserPromptSubmit[].hooks[] | .async == true and (.command | test("atrium-runtime-hook\\.sh background "))] | all' "$CLAUDE_WIN")"
 
 # Grok runs settings.json hooks as well, with GROK_HOOK_EVENT set; on Windows
 # those duplicates of its own hooks stay silent even inside a pane.
@@ -237,6 +253,28 @@ while IFS= read -r wcmd; do
   [ "$out" = "|" ] || grok_ran="$grok_ran ${wcmd#* * }=>$out"
 done < <(jq -r '.hooks[][].hooks[].command' "$CLAUDE_WIN")
 expect "claude-code hooks under Grok do nothing" "" "$grok_ran"
+
+# A terminal pane's launch and resume commands load the prompt hooks file by a
+# plain path: the argv is joined into the pane's shell (Git Bash by default),
+# where `cygpath -w` backslashes are escapes and a space splits the argument.
+launch_settings() { # <script> <home> [extra env…]
+  local script="$1" home="$2"
+  shift 2
+  env -i HOME="$home" PATH="$WINBIN:$BASE_PATH" ATRIUM_DATA_DIR="$DATA" "$@" \
+    bash "$DATA/adapters/claude-code/$script" '{"sessionId":"s-1"}' 2>/dev/null |
+    jq -r '.command | [(index("--settings") as $i | if $i then .[$i + 1] else "-" end),
+      (map(select(. == "ATRIUM_CLAUDE_PROMPT_HOOKS=1")) | length)] | join(" ")'
+}
+SPACED_HOME="$DATA/home"
+install claude-code "$SPACED_HOME" windows
+for script in build_launch_command.sh build_resume_command.sh; do
+  expect "claude-code Windows $script loads the prompt hooks by a plain path" \
+    "$TMP/claude-win/.claude/atrium-prompt-hooks.json 1" "$(launch_settings "$script" "$TMP/claude-win")"
+  expect "claude-code Windows $script uses the 8.3 path for a home with a space" \
+    "$SHORT_DATA/home/.claude/atrium-prompt-hooks.json 1" "$(launch_settings "$script" "$SPACED_HOME")"
+  expect "claude-code Windows $script keeps the async copies with no plain path" \
+    "- 0" "$(launch_settings "$script" "$SPACED_HOME" CYGPATH_NO_SHORT=1)"
+done
 
 if [ "$FAILURES" -ne 0 ]; then
   printf '%d failure(s)\n' "$FAILURES"

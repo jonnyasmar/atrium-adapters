@@ -5,6 +5,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ADAPTER="$ROOT/adapters/claude-code"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+# A real ~/.claude/atrium-prompt-hooks.json would add its launch words.
+export HOME="$TMP/home"
+mkdir -p "$HOME"
 
 REAL_PATH="$PATH"
 
