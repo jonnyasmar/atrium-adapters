@@ -5,7 +5,7 @@
   "description": "Cognition's Devin CLI coding agent (local + cloud ACP)",
   "accent": "#22c55e",
   "binary": "devin",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "updateCommand": [
     "bash",
     "-c",
@@ -67,6 +67,24 @@
     },
     "launcher_options": {
       "static": "launcher_options.json"
+    }
+  },
+  "sessionExtractor": {
+    "script": "extract_session.sh",
+    "schemaVersion": 1,
+    "supportsDepths": [
+      "quick"
+    ],
+    "usage": {
+      "source": "transcript",
+      "batch": true,
+      "roots": [
+        "~/.local/share/devin/cli"
+      ],
+      "rootEnv": [
+        "DEVIN_SESSIONS_DIR",
+        "XDG_DATA_HOME"
+      ]
     }
   },
   "hookEnvelopes": {

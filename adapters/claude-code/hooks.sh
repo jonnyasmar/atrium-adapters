@@ -7,6 +7,9 @@ set -euo pipefail
 
 SUBCOMMAND="${1:?Usage: hooks.sh <install|uninstall|status>}"
 SETTINGS_FILE="${HOME}/.claude/settings.json"
+# atrium's synchronous prompt hooks, which the launch commands pass to the
+# terminal Claude they start with `--settings` (see build_prompt_hooks_file).
+PROMPT_HOOKS_FILE="${HOME}/.claude/atrium-prompt-hooks.json"
 # Shared with statusline.sh: both rewrite settings.json, from every instance.
 SETTINGS_LOCK="${HOME}/.claude/.atrium-settings.lock"
 # <data>/adapters/<name> is a symlink into .managed/<name>/generations/<id>
@@ -63,6 +66,17 @@ GROK_GUARD='[ -z "${GROK_HOOK_EVENT:-}" ] || exit 0'
 # started outside atrium. Bail in the hook's own shell there instead of
 # spawning a script per event just to have it exit (~150 ms each on Windows).
 ATRIUM_GUARD='[ -n "${ATRIUM:-}" ] || exit 0'
+
+# Claude Code skips its native quick reply (an answer to a message sent while
+# it works) whenever any synchronous UserPromptSubmit hook is registered, and
+# settings.json is loaded by atrium's chat panes too. So settings.json holds
+# atrium's prompt hooks as async copies, and the synchronous originals go to
+# PROMPT_HOOKS_FILE, which atrium's terminal launch passes with `--settings`
+# along with ATRIUM_CLAUDE_PROMPT_HOOKS=1; that variable stops the async copies
+# there. Chat panes run the prompt steps themselves before each send, and a
+# `claude` typed by hand into an atrium terminal gets the async copies: its
+# prompt context arrives a step late instead of not at all.
+PROMPT_COPY_GUARD='[ -z "${ATRIUM_CLAUDE_PROMPT_HOOKS:-}" ] || exit 0'
 
 # Event table: kebab-case event name, Claude settings key, matcher.
 # Each event becomes one hook entry in the corresponding settings.json key.
@@ -264,6 +278,28 @@ build_all_hooks() {
   printf '%s' "$hooks"
 }
 
+# The settings.json form of build_all_hooks: its UserPromptSubmit entries as
+# async copies that stand down under ATRIUM_CLAUDE_PROMPT_HOOKS. A Windows
+# command is a plain `<bash.exe> …/atrium-runtime-hook.sh <mode>` with no shell
+# to run a guard in, so there the copy names the `background` mode instead.
+settings_hooks() {
+  jq --arg guard "$PROMPT_COPY_GUARD" --arg windows "$WINDOWS_HOOK" '
+    .UserPromptSubmit |= map(.hooks |= map(
+      .async = true
+      | .command = (if $windows == ""
+          then $guard + "; " + .command
+          else (.command | sub("atrium-runtime-hook\\.sh "; "atrium-runtime-hook.sh background "))
+          end)
+    ))
+  ' <<< "$1"
+}
+
+# PROMPT_HOOKS_FILE's contents: build_all_hooks' synchronous UserPromptSubmit
+# entries as a settings document for `claude --settings`.
+prompt_hooks_document() {
+  jq '{hooks: {UserPromptSubmit: .UserPromptSubmit}}' <<< "$1"
+}
+
 ensure_settings_file() {
   local dir
   dir="$(dirname "$SETTINGS_FILE")"
@@ -290,12 +326,19 @@ has_atrium_hooks_in() {
 }
 
 do_install() {
-  local new_hooks
+  local all_hooks new_hooks prompt_doc prompt_original=""
   [ -z "$WINDOWS_HOOK" ] || atrium_windows_write_hook_shim claude-code "$HOME/.claude"
-  new_hooks="$(build_all_hooks)"
+  all_hooks="$(build_all_hooks)"
+  new_hooks="$(settings_hooks "$all_hooks")"
+  prompt_doc="$(prompt_hooks_document "$all_hooks")"
 
   atrium_config_lock "$SETTINGS_LOCK"
   ensure_settings_file
+
+  # Before settings.json, so a launch never finds the async copies standing
+  # down for a prompt hooks file that isn't there yet.
+  [ ! -f "$PROMPT_HOOKS_FILE" ] || prompt_original="$(<"$PROMPT_HOOKS_FILE")"
+  atrium_config_replace "$PROMPT_HOOKS_FILE" "$prompt_original" "$prompt_doc"
 
   # Deep-merge atrium hooks into existing settings.json. For every key in
   # new_hooks: strip any prior atrium entries, then append fresh ones.
@@ -325,6 +368,7 @@ do_install() {
 
 do_uninstall() {
   if [ ! -f "$SETTINGS_FILE" ]; then
+    rm -f "${PROMPT_HOOKS_FILE:?}"
     echo '{"subcommand": "uninstall", "uninstalled": true}'
     return
   fi
@@ -351,6 +395,7 @@ do_uninstall() {
     ' <<< "$original")"
 
   atrium_config_replace "$SETTINGS_FILE" "$original" "$updated"
+  rm -f "${PROMPT_HOOKS_FILE:?}"
   atrium_config_unlock
 
   uninstall_mcp_server

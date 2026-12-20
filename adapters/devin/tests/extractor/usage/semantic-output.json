@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "sha256": "6dfd47a4a1dfd0da447a3846cc340fb3dc39b0abda310108f82ab768cd8c0149",
+  "records": [
+    {
+      "at": "2026-12-09T07:06:50.000Z",
+      "session_id": "invented-opus-session",
+      "model": "claude-opus-5-5-medium",
+      "dedupe": "devin:invented-opus-session:row:5",
+      "type": "usage",
+      "tokens": {
+        "input": 100,
+        "output": 50,
+        "cache_read": 500,
+        "cache_write_5m": 25,
+        "cache_write_1h": 0,
+        "reasoning": 0
+      },
+      "tier": null,
+      "cost_usd": null,
+      "subagent": false,
+      "agent_id": null,
+      "fork_of": null
+    },
+    {
+      "at": "2026-12-09T10:00:05.123Z",
+      "session_id": "invented-swe-session",
+      "model": "swe-2-high",
+      "dedupe": "devin:invented-swe-session:req-1",
+      "type": "usage",
+      "tokens": {
+        "input": 420,
+        "output": 210,
+        "cache_read": 12000,
+        "cache_write_5m": 0,
+        "cache_write_1h": 0,
+        "reasoning": 0
+      },
+      "tier": null,
+      "cost_usd": null,
+      "subagent": false,
+      "agent_id": null,
+      "fork_of": null
+    }
+  ]
+}

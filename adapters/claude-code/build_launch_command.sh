@@ -44,7 +44,13 @@ if [ "$SKIP" = "true" ] && [ "$(id -u)" = "0" ]; then
   # selected YOLO behavior through our PermissionRequest hook instead.
   CMD="${CMD}, \"ATRIUM_CLAUDE_ROOT_BYPASS_PERMISSIONS=1\""
 fi
-CMD="${CMD}, \"claude\""
+EXTRA_ARGS=""
+if command -v jq &>/dev/null; then
+  EXTRA_ARGS="$(echo "$FLAGS" | jq -r '.extraArgs // ""' 2>/dev/null)" || EXTRA_ARGS=""
+fi
+. "$(dirname "${BASH_SOURCE[0]}")/prompt_hooks_launch.sh"
+atrium_prompt_hooks_launch "$EXTRA_ARGS"
+CMD="${CMD}${PROMPT_HOOKS_ENV}, \"claude\"${PROMPT_HOOKS_ARGS}"
 
 if [ "$SKIP" = "true" ]; then
   if [ "$IS_ROOT" = "true" ]; then
@@ -67,7 +73,7 @@ if command -v jq &>/dev/null; then
     CMD="${CMD}, \"--effort\", \"$(json_escape "$EFFORT")\""
   fi
 
-  EXTRA="$(echo "$FLAGS" | jq -r '.extraArgs // ""' 2>/dev/null)" || EXTRA=""
+  EXTRA="$EXTRA_ARGS"
   if [ -n "$EXTRA" ]; then
     for arg in $EXTRA; do
       CMD="${CMD}, \"$(json_escape "$arg")\""
