@@ -160,6 +160,26 @@
           "label": "Grok 4.6 Extra High"
         },
         {
+          "value": "claude-opus-5-6-low",
+          "label": "Claude Opus 5.6 Low"
+        },
+        {
+          "value": "claude-opus-5-6-medium",
+          "label": "Claude Opus 5.6 Medium"
+        },
+        {
+          "value": "claude-opus-5-6-high",
+          "label": "Claude Opus 5.6 High"
+        },
+        {
+          "value": "claude-opus-5-6-xhigh",
+          "label": "Claude Opus 5.6 Extra High"
+        },
+        {
+          "value": "claude-opus-5-6-max",
+          "label": "Claude Opus 5.6 Max"
+        },
+        {
           "value": "claude-opus-5-5-low",
           "label": "Claude Opus 5.5 1M Low"
         },
@@ -522,6 +542,26 @@
         {
           "value": "gpt-5.6-terra-max",
           "label": "GPT-5.6 Terra 1M Max"
+        },
+        {
+          "value": "claude-sonnet-5-6-low",
+          "label": "Claude Sonnet 5.6 Low"
+        },
+        {
+          "value": "claude-sonnet-5-6-medium",
+          "label": "Claude Sonnet 5.6 Medium"
+        },
+        {
+          "value": "claude-sonnet-5-6-high",
+          "label": "Claude Sonnet 5.6 High"
+        },
+        {
+          "value": "claude-sonnet-5-6-xhigh",
+          "label": "Claude Sonnet 5.6 Extra High"
+        },
+        {
+          "value": "claude-sonnet-5-6-max",
+          "label": "Claude Sonnet 5.6 Max"
         },
         {
           "value": "claude-sonnet-5-5-low",
@@ -930,6 +970,26 @@
         {
           "value": "composer-2.5-fast",
           "label": "Composer 2.5 Fast"
+        },
+        {
+          "value": "claude-opus-5-6-low-fast",
+          "label": "Claude Opus 5.6 Low Fast"
+        },
+        {
+          "value": "claude-opus-5-6-medium-fast",
+          "label": "Claude Opus 5.6 Medium Fast"
+        },
+        {
+          "value": "claude-opus-5-6-high-fast",
+          "label": "Claude Opus 5.6 High Fast"
+        },
+        {
+          "value": "claude-opus-5-6-xhigh-fast",
+          "label": "Claude Opus 5.6 Extra High Fast"
+        },
+        {
+          "value": "claude-opus-5-6-max-fast",
+          "label": "Claude Opus 5.6 Max Fast"
         },
         {
           "value": "claude-opus-5-5-low-fast",
