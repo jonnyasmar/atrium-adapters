@@ -71,7 +71,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "f4c42f4fa244bf12b29a60b3cc5914d88abbd31e350b247e70d4ed9d1781c736",
+      "contentSha256": "65cc686b6fd576c7adf74bb637ab6d81bdd31e4fda4391afe86056760384e289",
       "maxAppVersion": null
     },
     {
@@ -185,7 +185,7 @@
         }
       },
       "maxAppVersion": null,
-      "contentSha256": "3443de35f8709456079ec45e449a45f43396967d2fd872ec7bc487ddd496be4c"
+      "contentSha256": "5071998b5fe2be7c5f42bcd00321483ae51c8977b931808d4c0e70e6ae2f514b"
     },
     {
       "name": "devin",
@@ -532,7 +532,7 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "cdaa5c564a58597e855c7803add61c76d1afba44",
+    "commit": "2bfe87efaa267489bb2964b98248629aa2c89696",
     "sharedSha256": "35a716d09e8d3034817a63c973748bf463a27f531847b873930f230ca3bf0948",
     "schemaSha256": "8cd5ace92ca98736c344111ead5032b7991f292e71ac64c02ac2928ddc3b6325",
     "methodsSchemaSha256": "a7c2939121db2e948a6b5f1f0d3ed0df58de8930108845a789e95b33944c6060"
