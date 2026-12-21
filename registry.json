@@ -532,8 +532,8 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "a65fef3a1ab09a844f7854078dc0953a97262783",
-    "sharedSha256": "1673e7adadbc6e597a91ed23643925d9aa8280abe131c97c5c574813db62ef79",
+    "commit": "cdaa5c564a58597e855c7803add61c76d1afba44",
+    "sharedSha256": "35a716d09e8d3034817a63c973748bf463a27f531847b873930f230ca3bf0948",
     "schemaSha256": "8cd5ace92ca98736c344111ead5032b7991f292e71ac64c02ac2928ddc3b6325",
     "methodsSchemaSha256": "a7c2939121db2e948a6b5f1f0d3ed0df58de8930108845a789e95b33944c6060"
   },
