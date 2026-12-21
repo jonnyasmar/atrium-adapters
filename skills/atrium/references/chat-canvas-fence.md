@@ -130,7 +130,7 @@ The failure mode in each direction: a fence where a note belonged leaves the art
 | How a request flows through the daemon, the sidecar and the app | **HTML page** | A diagram with arrows and lanes; the catalog has no diagram component |
 | The last month of releases as a timeline | **HTML page** | A custom timeline reads better than a table of dates |
 | A new button or card you're proposing | **HTML page** | Layout is the point; build it with the theme tokens so it looks native |
-| A mock of the whole settings screen you're proposing | **`atrium html open`**, not inline | A full screen to explore needs room the chat column doesn't have. An open isn't an ask: when you need his verdict, add a `Question` |
+| A mock of the whole settings screen you're proposing | **HTML page**, published with `--pane` | Shows as a card that opens in a pane, where a full screen has room. Neither is an ask: when you need his verdict, add a `Question` |
 
 ## Write it so it streams well
 
