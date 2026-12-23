@@ -56,10 +56,18 @@ if [ -z "${ATRIUM_PANE_ID:-}" ]; then
 fi
 
 ATRIUM_CLI="${ATRIUM_CLI_PATH:-$HOME/.atrium/bin/atrium}"
-ADAPTER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ADAPTER_DIR="${BASH_SOURCE[0]//\\//}" # Windows may name it with backslashes
+ADAPTER_DIR="${ADAPTER_DIR%/*}"
+[ -d "$ADAPTER_DIR" ] || ADAPTER_DIR="."
 NORMALIZER="${ADAPTER_DIR}/normalize-hook-payload.sh"
 
-input="$(cat)"
+# Read stdin without starting a process. bash reads a pipe one byte at a time, so
+# past the first 8 KB cat takes over: `read` succeeds only when it stopped early.
+# `<<<` below, not `printf … |`, for the same reason: this runs on every tool call.
+input=""
+if IFS= read -r -d '' -n 8192 input; then
+  input="$input$(exec cat)"
+fi
 
 # Payload-shape guard: real Claude Code payloads always carry snake_case
 # session_id (+ transcript_path). Cursor-shaped hooks carry generation_id
@@ -70,14 +78,14 @@ input="$(cat)"
 # Empty/non-object stdin is fine — pass through so bare lifecycle pings
 # still work under Claude.
 if [ -n "$input" ] && command -v jq >/dev/null 2>&1; then
-  if printf '%s' "$input" | jq -e '
+  if jq -e '
     type == "object"
     and (
       has("generation_id") or has("is_background_agent")
       or has("hookEventName")
       or (has("session_id") | not)
     )
-  ' >/dev/null 2>&1; then
+  ' >/dev/null 2>&1 <<<"$input"; then
     exit 0
   fi
 fi
@@ -86,18 +94,16 @@ fi
 # last_assistant_message). Other events stream straight to emit.
 if { [ "$EVENT" = "post-tool-use" ] || [ "$EVENT" = "stop" ]; } \
   && [ -x "$NORMALIZER" ]; then
-  printf '%s' "$input" \
-    | "$NORMALIZER" "$EVENT" 2>/dev/null \
+  "$NORMALIZER" "$EVENT" 2>/dev/null <<<"$input" \
     | "$ATRIUM_CLI" hook emit "$EVENT" \
         --adapter claude-code \
         --pane-id "${ATRIUM_PANE_ID:-}" \
         --json 2>/dev/null
 else
-  printf '%s' "$input" \
-    | "$ATRIUM_CLI" hook emit "$EVENT" \
-        --adapter claude-code \
-        --pane-id "${ATRIUM_PANE_ID:-}" \
-        --json 2>/dev/null
+  "$ATRIUM_CLI" hook emit "$EVENT" \
+    --adapter claude-code \
+    --pane-id "${ATRIUM_PANE_ID:-}" \
+    --json 2>/dev/null <<<"$input"
 fi
 
 reply_root_bypass

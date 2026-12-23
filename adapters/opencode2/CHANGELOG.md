@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- A command the safety check hasn't answered about in 4 seconds is refused, with the reason. It used to run after 2 seconds, so a busy computer switched the check off (ATR-6692).
+
 ## 0.1.3
 
 - The plugin's `shell.create.before` hook restores the user's real `XDG_STATE_HOME` (from `ATRIUM_OC2_REAL_XDG_STATE_HOME`, `~/.local/state` when it was unset) in the env of tools the agent runs, so the launcher's private state dir no longer leaks to children. `launch_test.py` now pins the per-model `efforts` arrays.

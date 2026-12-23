@@ -5,7 +5,7 @@
   "description": "Open-source AI coding agent built for the terminal \u2014 OpenCode 2.x (opencode.ai)",
   "accent": "#a855f7",
   "binary": "opencode2",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "updateCommand": [
     "bash",
     "-c",

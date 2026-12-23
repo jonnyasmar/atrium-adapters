@@ -27,7 +27,14 @@
 set -uo pipefail
 
 EVENT="${1:-}"
-input="$(cat)"
+# Read stdin without starting a process. bash reads a pipe one byte at a time, so
+# past the first 8 KB cat takes over: `read` succeeds only when it stopped early.
+# Below, `$(exec jq … <<<…)` costs one process where `$(printf … | jq …)` costs
+# three; this runs on every tool call.
+input=""
+if IFS= read -r -d '' -n 8192 input; then
+  input="$input$(exec cat)"
+fi
 
 # Base remap applied to every event. Aliases camelCase grok keys onto
 # atrium-side snake_case keys, strips grok's `<user_query>…</user_query>`
@@ -36,7 +43,7 @@ input="$(cat)"
 # the originals (some downstream consumers still read camelCase) and
 # tolerates missing fields per-event.
 base="$(
-  printf '%s' "$input" | jq -c '
+  exec jq -c '
     . as $p
     # Strip the <user_query>...</user_query> wrapper grok always adds
     # around the user prompt. Non-greedy regex, no extended mode, with
@@ -59,12 +66,12 @@ base="$(
         (if has("transcriptPath") then {transcript_path:  .transcriptPath} else {} end)
       ) as $aliases
     | $p + $aliases
-  ' 2>/dev/null || printf '%s' "$input"
-)"
+  ' 2>/dev/null <<<"$input"
+)" || base="$input"
 
 case "$EVENT" in
   post-tool-use|post-tool-use-failure)
-    enriched="$(printf '%s' "$base" | jq -c --arg event "$EVENT" '
+    enriched="$(exec jq -c --arg event "$EVENT" '
       . as $p
       | (.tool_name // "") as $tool
       # tool_input may be a JSON string (from base remap of camelCase
@@ -119,7 +126,7 @@ case "$EVENT" in
         else
           .
         end
-    ' 2>/dev/null || printf '%s' "$base")"
+    ' 2>/dev/null <<<"$base")" || enriched="$base"
     printf '%s' "$enriched"
     ;;
 
@@ -128,10 +135,19 @@ case "$EVENT" in
     #   ~/.grok/sessions/<url-encoded-cwd>/<session_id>/chat_history.jsonl
     # Each line is {"type":"assistant"|"user"|"system","content":"…"}.
     # We want the LAST assistant message's content as plain text.
-    session_id="$(printf '%s' "$base" | jq -r '.session_id // empty' 2>/dev/null)"
-    cwd="$(printf '%s' "$base" | jq -r '.cwd // .workspace_root // .workspaceRoot // empty' 2>/dev/null)"
+    chat_path="" session_id="" cwd=""
+    {
+      IFS= read -r chat_path
+      IFS= read -r session_id
+      IFS= read -r cwd
+    } <<<"$(exec jq -r '
+      (.transcript_path // .transcriptPath // ""),
+      (.session_id // ""),
+      (.cwd // .workspace_root // .workspaceRoot // "")
+    ' 2>/dev/null <<<"$base")"
+    # jq on Windows ends its lines with CRLF.
+    chat_path="${chat_path%$'\r'}" session_id="${session_id%$'\r'}" cwd="${cwd%$'\r'}"
 
-    chat_path="$(printf '%s' "$base" | jq -r '.transcript_path // .transcriptPath // empty' 2>/dev/null)"
     if [ -n "$chat_path" ] && [ ! -f "$chat_path" ]; then
       chat_path=""
     fi
@@ -143,7 +159,6 @@ case "$EVENT" in
       [ -f "$candidate" ] && chat_path="$candidate"
     fi
 
-    last_msg=""
     if [ -n "$chat_path" ] && [ -f "$chat_path" ]; then
       # Wait for this turn's reply to be flushed before scraping — same
       # "stop fires before the final message lands" race fixed for claude-code
@@ -161,21 +176,24 @@ case "$EVENT" in
       else
         echo "atrium: transcript settle wait missing: $settle" >&2
       fi
-      last_msg="$(tail -r "$chat_path" 2>/dev/null | jq -rR --slurp '
-        split("\n")
-        | map(select(. != "") | fromjson?)
-        | map(select(.type == "assistant" and (.content | type == "string") and (.content | length > 0)))
-        | first
-        | .content // empty
-      ' 2>/dev/null || true)"
+      # The payload is the first line; the history's last lines follow, read
+      # back from the end.
+      enriched="$(
+        exec jq -cnR '
+          def chomp: if endswith("\n") then .[:-1] | chomp else . end;
+          (input | fromjson) as $payload
+          | [inputs] as $lines
+          | (first(
+              range($lines | length - 1; -1; -1)
+              | $lines[.] | select(contains("assistant")) | fromjson?
+              | select(type == "object" and .type == "assistant")
+              | .content | strings | select(length > 0)
+            ) // "" | chomp) as $reply
+          | $payload | if $reply == "" then . else . + {last_assistant_message: $reply} end
+        ' 2>/dev/null < <(printf '%s\n' "$base"; exec tail -n 800 "$chat_path" 2>/dev/null)
+      )" && [ -n "$enriched" ] && base="$enriched"
     fi
-
-    if [ -n "$last_msg" ]; then
-      enriched="$(printf '%s' "$base" | jq -c --arg msg "$last_msg" '. + {last_assistant_message: $msg}' 2>/dev/null || printf '%s' "$base")"
-      printf '%s' "$enriched"
-    else
-      printf '%s' "$base"
-    fi
+    printf '%s' "$base"
     ;;
 
   *)

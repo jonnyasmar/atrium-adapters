@@ -1,5 +1,9 @@
 # OpenCode adapter changelog
 
+## 0.9.6
+
+- A command the safety check hasn't answered about in 4 seconds is refused, with the reason. It used to run after 2 seconds, so a busy computer switched the check off (ATR-6692).
+
 ## 0.9.5
 - `check_update.sh`: do not advertise a 2.x major update (Homebrew Core, mise, or npm) to 1.x users (`opencode upgrade` on 1.x refuses Homebrew Core major upgrades, and mise would migrate to 2.x).
 - `opencode-standalone.sh` and `hooks.sh status`: when an OpenCode 2.x binary is detected, report it plainly and point the user to the OpenCode 2 (`opencode2`) adapter instead of failing on removed flags.

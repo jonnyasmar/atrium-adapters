@@ -169,7 +169,7 @@ cat >"$STUB_CLI" <<'EOF'
 input="$(cat)"
 echo "cli:$*|${#input}" >>"$EMIT_LOG"
 case "$1 $2" in
-  "skills resolve-manifest") echo "manifest:$8" ;;
+  "skills resolve-manifest") echo "manifest:$8${ATRIUM_DIRECTOR_ASKS_HOOK:+ with asks}" ;;
   "skills resolve-prompt-sigils") echo '{"sigils":true}' ;;
 esac
 exit 0

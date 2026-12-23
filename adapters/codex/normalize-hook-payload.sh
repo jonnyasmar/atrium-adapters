@@ -17,10 +17,17 @@
 
 set -euo pipefail
 
-input="$(cat)"
+# Read stdin without starting a process. bash reads a pipe one byte at a time, so
+# past the first 8 KB cat takes over: `read` succeeds only when it stopped early.
+# Below, `$(exec jq … <<<…)` costs one process where `$(printf … | jq …)` costs
+# three; this runs on every tool call.
+input=""
+if IFS= read -r -d '' -n 8192 input; then
+  input="$input$(exec cat)"
+fi
 
 enriched="$(
-  printf '%s' "$input" | jq -c '
+  exec jq -c '
     def parse_patch_targets(text):
       (text // "")
       | split("\n")
@@ -60,8 +67,8 @@ enriched="$(
       else
         $p
       end
-  ' 2>/dev/null || true
-)"
+  ' 2>/dev/null <<<"$input"
+)" || true
 
 if [ -n "$enriched" ]; then
   printf '%s' "$enriched"

@@ -104,13 +104,21 @@ if jq -e '[.hooks.PreToolUse[].hooks[].command | select(test("guard check"))] | 
   exit 1
 fi
 
+# Codex drops the request when its input closes first, so hold that open until
+# the answer is there: a fixed pause was too short on a busy computer.
 codex_hooks_list() {
+  local answer="$TEST_HOME/hooks-list.jsonl" try
+  : >"$answer"
   {
     printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"atrium-adapter-test","version":"0.1.0"},"capabilities":{"experimentalApi":true,"requestAttestation":false,"mcpServerOpenaiFormElicitation":true,"optOutNotificationMethods":null}}}'
     jq -nc --arg cwd "$TEST_HOME" \
       '{jsonrpc:"2.0",id:2,method:"hooks/list",params:{cwds:[$cwd]}}'
-    sleep 0.5
-  } | HOME="$TEST_HOME" CODEX_HOME="$1" "$REAL_CODEX_BIN" app-server --listen stdio:// 2>/dev/null
+    for ((try = 0; try < 300; try++)); do
+      if grep -q '"id":2' "$answer"; then break; fi
+      sleep 0.1
+    done
+  } | HOME="$TEST_HOME" CODEX_HOME="$1" "$REAL_CODEX_BIN" app-server --listen stdio:// 2>/dev/null >"$answer"
+  cat "$answer"
 }
 
 if [ -n "$REAL_CODEX_BIN" ]; then
@@ -125,13 +133,7 @@ if [ -n "$REAL_CODEX_BIN" ]; then
 fi
 
 if [ -n "$REAL_CODEX_BIN" ]; then
-  rpc_output="$({
-    printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"atrium-adapter-test","version":"0.1.0"},"capabilities":{"experimentalApi":true,"requestAttestation":false,"mcpServerOpenaiFormElicitation":true,"optOutNotificationMethods":null}}}'
-    jq -nc --arg cwd "$TEST_HOME" \
-      '{jsonrpc:"2.0",id:2,method:"hooks/list",params:{cwds:[$cwd]}}'
-    sleep 0.5
-  } | HOME="$TEST_HOME" CODEX_HOME="$TEST_HOME/.codex" \
-    "$REAL_CODEX_BIN" app-server --listen stdio:// 2>/dev/null)"
+  rpc_output="$(codex_hooks_list "$TEST_HOME/.codex")"
   hook_result="$(jq -c 'select(.id == 2) | .result' <<< "$rpc_output")"
   [ -n "$hook_result" ] || {
     echo "real Codex app-server did not return hooks/list" >&2

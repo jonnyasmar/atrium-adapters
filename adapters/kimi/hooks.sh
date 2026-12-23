@@ -32,13 +32,16 @@ EVENTS=(
 # from $ATRIUM_DATA_DIR when kimi runs the hook (through a shell), and a hook
 # whose instance is gone exits 0, which kimi treats as "no opinion".
 hook_block() {
-  local mapping native normalize emit
+  local mapping native normalize emit timeout
   printf '%s\n' "$BEGIN_MARKER"
   for mapping in "${EVENTS[@]}"; do
     read -r native normalize emit <<<"$mapping"
     printf '\n[[hooks]]\nevent = "%s"\n' "$native"
     printf "command = 'ATRIUM_HOOK_MARKER=atrium-runtime-hook; f=\"\${ATRIUM_DATA_DIR:-\$HOME/.atrium}/adapters/kimi/kimi-hook.sh\"; [ -f \"\$f\" ] || exit 0; exec bash \"\$f\" %s %s'\n" "$normalize" "$emit"
-    printf 'timeout = 10\n'
+    # The guard needs room to refuse after its 4 seconds (guard-hook.sh).
+    timeout=10
+    [ "$native" != PreToolUse ] || timeout=15
+    printf 'timeout = %s\n' "$timeout"
   done
   printf '\n%s\n' "$END_MARKER"
 }

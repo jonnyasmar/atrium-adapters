@@ -4,7 +4,7 @@ set -euo pipefail
 # install.assert.sh — Post-install assertions for the grok adapter.
 # Verifies that ~/.grok/hooks/atrium-grok.json contains a hooks block
 # mapping every wired event to a marked atrium command, with no
-# matcher field on any entry (grok's v0 hook validator rejects
+# matcher field on a lifecycle event (grok's v0 hook validator rejects
 # lifecycle hooks that specify a matcher).
 
 HOOKS_FILE="${HOME}/.grok/hooks/atrium-grok.json"
@@ -39,18 +39,19 @@ if [[ -n "$missing" ]]; then
   exit 1
 fi
 
-# No entry on any event has a `matcher` field — grok v0's hook
-# discovery drops entries on SessionStart / UserPromptSubmit / Stop /
+# No lifecycle entry has a `matcher` field: grok v0's hook discovery
+# drops entries on SessionStart / UserPromptSubmit / Stop /
 # Notification / SessionEnd / SubagentStop that specify a matcher.
-# We omit the field everywhere (Pre/PostToolUse accept matchers but
-# we follow the reference plugin shape and omit there too).
+# Tool events accept one, and the command guard uses it to run on
+# Bash alone.
 with_matcher="$(jq -r '
-  [.hooks | to_entries[] | .value[] | select(has("matcher"))] | length
+  [.hooks | to_entries[] | select(.key | test("ToolUse") | not)
+    | .value[] | select(has("matcher"))] | length
 ' "$HOOKS_FILE")"
 
 if [[ "$with_matcher" != "0" ]]; then
   echo "install.assert: $with_matcher entry/entries still carry a matcher (grok v0 rejects matchers on lifecycle hooks)" >&2
-  jq '.hooks | to_entries[] | .value[] | select(has("matcher"))' "$HOOKS_FILE" >&2
+  jq '.hooks | to_entries[] | select(.key | test("ToolUse") | not) | .value[] | select(has("matcher"))' "$HOOKS_FILE" >&2
   exit 1
 fi
 
@@ -75,15 +76,15 @@ if [[ "$unmarked" != "0" ]]; then
 fi
 
 # Context-capable events carry dedicated delivery hooks in addition to the
-# activity hook. SessionStart also has three manifest-section hooks;
-# UserPromptSubmit has a sigil hook.
+# activity hook. SessionStart also has a hook per manifest section (six);
+# UserPromptSubmit has a sigil hook and PreToolUse the command guard.
 counts="$(jq -c '[
   (.hooks.SessionStart | length),
   (.hooks.UserPromptSubmit | length),
   (.hooks.PreToolUse | length),
   (.hooks.PostToolUse | length)
 ]' "$HOOKS_FILE")"
-if [[ "$counts" != '[5,3,2,2]' ]]; then
+if [[ "$counts" != '[8,3,3,2]' ]]; then
   echo "install.assert: unexpected context hook counts: $counts" >&2
   exit 1
 fi

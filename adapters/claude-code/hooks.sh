@@ -151,13 +151,15 @@ build_all_hooks() {
   # directly to stdout — no jq, no per-harness wrap here.
   #
   # Split into dedicated SessionStart entries (--section context|agent|
-  # director-rules|skills) instead of one: Claude Code collapses a hook's output
+  # director-rules|director-asks|skills) instead of one: Claude Code collapses a hook's output
   # past ~10K into a short preview, so a hook per section gives each section its
   # own 10K budget (max headroom). director-rules is atrium's rules for an HQ
   # director or delegated staff, apart from the owner's instructions in agent;
   # it prints nothing for anyone else, and an older CLI that doesn't know the
   # section fails quietly (`|| true`) while its daemon still puts the rules in
-  # agent. projects is a director's project cards (a worker's, when it was
+  # agent. director-asks is part 2 of a director's rules (asking the owner,
+  # briefing work and accepting it): empty for anyone else, and a daemon that
+  # doesn't know it keeps those rules in director-rules. projects is a director's project cards (a worker's, when it was
   # given related projects): empty for anyone else, and an older daemon puts
   # them in context instead.
   #
@@ -167,16 +169,33 @@ build_all_hooks() {
   # leave chat panes with no atrium-context at all. The shell hook is the sole
   # working SessionStart context source there; every other event keeps the
   # guard because its SDK callback does fire.
-  local ctx_section ctx_cmd ctx_entry
-  for ctx_section in context agent director-rules skills projects; do
+  #
+  # The director-rules hook vouches that the director-asks one is installed
+  # beside it (ATRIUM_DIRECTOR_ASKS_HOOK, `with-asks` on Windows). Without its
+  # word, as in a session still running older hooks, atrium has part 1 point to
+  # part 2. An older CLI ignores the variable; it would refuse a flag. When the
+  # request for either part fails, its hook prints atrium's own pointer to it.
+  #
+  # 20 seconds, since the CLI itself gives up after 10, and starting it can take
+  # several more on a busy computer: a late answer still arrives, and a failed
+  # one leaves time for the pointer.
+  local ctx_section ctx_cmd ctx_entry ctx_env ctx_word ctx_else
+  for ctx_section in context agent director-rules director-asks skills projects; do
+    ctx_env="" ctx_word="" ctx_else=true
+    if [ "$ctx_section" = director-rules ]; then
+      ctx_env="ATRIUM_DIRECTOR_ASKS_HOOK=1 " ctx_word=" with-asks"
+    fi
+    case "$ctx_section" in director-*)
+      ctx_else='{ s=$?; [ -z "${ATRIUM:-}" ] || bash "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/director-rules-pointer.sh" claude-code '"$ctx_section"' $s; } 2>/dev/null || true'
+    esac
     if [ -n "$WINDOWS_HOOK" ]; then
-      ctx_cmd="$WINDOWS_HOOK manifest $ctx_section"
+      ctx_cmd="$WINDOWS_HOOK manifest $ctx_section$ctx_word"
     else
-      ctx_cmd="$(printf '%s; %s; [ -n "${ATRIUM:-}" ] && "${ATRIUM_CLI_PATH:-atrium}" skills resolve-manifest --pane-id "${ATRIUM_PANE_ID:-}" --adapter claude-code --section %s 2>/dev/null || true' \
-        "$ATRIUM_HOOK_MARKER_PREFIX" "$CURSOR_GUARD" "$ctx_section")"
+      ctx_cmd="$(printf '%s; %s; [ -n "${ATRIUM:-}" ] && %s"${ATRIUM_CLI_PATH:-atrium}" skills resolve-manifest --pane-id "${ATRIUM_PANE_ID:-}" --adapter claude-code --section %s 2>/dev/null || %s' \
+        "$ATRIUM_HOOK_MARKER_PREFIX" "$CURSOR_GUARD" "$ctx_env" "$ctx_section" "$ctx_else")"
     fi
     ctx_entry="$(jq -n --arg cmd "$ctx_cmd" --arg matcher "$CONTEXT_SESSION_MATCHER" \
-      '[{matcher: $matcher, hooks: [{type: "command", command: $cmd, timeout: 5}]}]')"
+      '[{matcher: $matcher, hooks: [{type: "command", command: $cmd, timeout: 20}]}]')"
     hooks="$(jq --argjson ctx "$ctx_entry" '.SessionStart += $ctx' <<< "$hooks")"
   done
 
@@ -261,18 +280,25 @@ build_all_hooks() {
   # so an old CLI can never block a command. No CHAT_SDK_GUARD: chat panes load
   # these user settings and have no other guard. Grok and Cursor run this file
   # too and have their own guard entries.
+  #
+  # Claude Code runs the call when a hook overruns its limit, so guard-hook.sh
+  # refuses after 4 seconds without an answer, and the limit leaves it room
+  # (ATR-6680). When that file is missing or damaged, the guard is called
+  # directly; when it was killed, maybe with the input read, the call is
+  # refused. `onFailure: "block"` would also refuse on a timeout, but it stops
+  # every call when the hook itself is gone, so it stays out.
   local guard_cmd guard_entry
   if [ -n "$WINDOWS_HOOK" ]; then
     guard_cmd="$WINDOWS_HOOK guard"
   else
-    guard_cmd="$(printf '%s; %s; %s; [ -n "${ATRIUM:-}" ] || exit 0; "${ATRIUM_CLI_PATH:-atrium}" guard check --adapter claude-code 2>/dev/null || true' \
+    guard_cmd="$(printf '%s; %s; %s; [ -n "${ATRIUM:-}" ] || exit 0; rc=0; bash "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/guard-hook.sh" claude-code 2>/dev/null || rc=$?; [ $rc -le 128 ] || { echo "The atrium safety check was stopped before it answered, so this did not run. Try again." >&2; exit 2; }; [ $rc = 10 ] || "${ATRIUM_CLI_PATH:-atrium}" guard check --adapter claude-code 2>/dev/null || true' \
       "$ATRIUM_HOOK_MARKER_PREFIX" "$CURSOR_GUARD" "$GROK_GUARD")"
   fi
   # Every tool: the guard reads any payload whose input carries a command (an
   # MCP shell server, a renamed shell tool), not a fixed list of tool names,
   # and prints nothing for the rest.
   guard_entry="$(jq -n --arg cmd "$guard_cmd" \
-    '[{matcher: ".*", hooks: [{type: "command", command: $cmd, timeout: 5}]}]')"
+    '[{matcher: ".*", hooks: [{type: "command", command: $cmd, timeout: 15}]}]')"
   hooks="$(jq --argjson g "$guard_entry" '.PreToolUse += $g' <<< "$hooks")"
 
   printf '%s' "$hooks"

@@ -142,10 +142,15 @@ build_all_hooks() {
   # is dropped, so an old CLI can never block a command (Cursor reads exit 2
   # as a deny). No chat guard: the ACP engine runs these hooks in chat panes
   # too. The marker prefix makes the entry atrium-owned for reinstall/uninstall.
+  #
+  # Cursor runs the call when a hook overruns its limit, so guard-hook.sh
+  # refuses after 4 seconds, well inside this hook's 15 (ATR-6692). When that
+  # file is missing or damaged, the guard is called directly; when something
+  # kills it, maybe with the payload read, the call is blocked.
   local guard_cmd guard_entry
-  guard_cmd='ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -n "${ATRIUM_PANE_ID:-}" ] || exit 0; "${ATRIUM_CLI_PATH:-$HOME/.atrium/bin/atrium}" guard check --adapter cursor-agent 2>/dev/null || true'
+  guard_cmd='ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -n "${ATRIUM_PANE_ID:-}" ] || exit 0; export ATRIUM_CLI_PATH="${ATRIUM_CLI_PATH:-$HOME/.atrium/bin/atrium}"; rc=0; bash "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/guard-hook.sh" cursor-agent 2>/dev/null || rc=$?; [ $rc -le 128 ] || { echo "The atrium safety check was stopped before it answered, so this did not run. Try again." >&2; exit 2; }; [ $rc = 10 ] || "$ATRIUM_CLI_PATH" guard check --adapter cursor-agent 2>/dev/null || true'
   guard_entry="$(jq -n --arg cmd "$guard_cmd" \
-    '[{type: "command", command: $cmd, matcher: "Shell", timeout: 5}]')"
+    '[{type: "command", command: $cmd, matcher: "Shell", timeout: 15}]')"
   hooks="$(jq --argjson g "$guard_entry" '.preToolUse += $g' <<< "$hooks")"
 
   printf '%s' "$hooks"

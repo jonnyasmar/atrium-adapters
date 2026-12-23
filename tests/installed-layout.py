@@ -185,13 +185,40 @@ class HookEntrypointsFromInstalledLayout(unittest.TestCase):
         first_line = (ADAPTERS / "shared/atrium-context.md").read_text().splitlines()[0]
         self.assertIn(first_line, rules.stdout)
 
+    def test_hook_scripts_reach_the_shared_guard(self):
+        scripts = {
+            "kimi": ("pre-tool-use", "pre-tool-use"), "devin": ("pre-tool-use", "pre-tool-use"),
+            "goose": ("pre-tool-use", "pre-tool-use"), "hermes": ("pre_tool_call",), "copilot": ("preToolUse",),
+        }
+        self.assertEqual(sorted(scripts), sorted(
+            path.parent.name for path in ADAPTERS.glob("*/*-hook.sh") if "ask_guard()" in path.read_text(encoding="utf-8")))
+        for adapter, args in scripts.items():
+            box = Sandbox(self, adapters=("shared", adapter))
+            seen = box.data_dirs[0] / "shared-guard.log"
+            guard = box.data_dirs[0] / "adapters/.managed/shared/generations" / GENERATION / "guard-hook.sh"
+            guard.write_text(f'echo "$1" >>"{seen}"\ncat >/dev/null\nreturn 10\n')
+            script = box.script(adapter, f"{adapter}-hook.sh")
+            env = {**box.env, "ATRIUM_PANE_ID": "p", "ATRIUM_CHAT_SDK_HOOKS": "1", "ATRIUM_CLI_PATH": "/usr/bin/false"}
+            own = {key: value for key, value in env.items() if key != "ATRIUM_DATA_DIR"}
+            cases = {"named": (script, env), "SHELLOPTS=physical": (script, {**env, "SHELLOPTS": "physical"}),
+                     "physical path": (Path(os.path.realpath(script)), env)}
+            if adapter != "copilot":  # its config always names the data dir
+                cases.update({"found": (script, own), "found, SHELLOPTS=physical": (script, {**own, "SHELLOPTS": "physical"}),
+                              "found, physical path": (Path(os.path.realpath(script)), own)})
+            for label, (path, case_env) in cases.items():
+                with self.subTest(adapter=adapter, case=label):
+                    seen.unlink(missing_ok=True)
+                    run(path, *args, env=case_env, stdin='{"tool_input":{"command":"ls"}}')
+                    self.assertTrue(seen.exists(), "shared/guard-hook.sh was not found")
+
     def test_scripts_reach_shared_only_through_the_managed_layout_resolver(self):
         # `..` after an adapter dir is resolved physically through the managed
         # symlink, and the parent of a physical generation dir is not the
         # adapters dir. Scripts that find shared/ from their own location must
         # use the resolver that maps .managed/<name>/generations/<id> back.
         banned = re.compile(r'\.\./shared|dirname "\$0"\)/\.\.')
-        relative_shared = re.compile(r"shared/|SHARED_DIR")
+        # Not only "shared/": a path can end in `adapters/shared"` (ATR-6692).
+        relative_shared = re.compile(r"""\bshared(?:/|["'])|SHARED_DIR""")
         resolver = "*/.managed/*/generations/*)"
         offenders = []
         for script in sorted(ADAPTERS.glob("*/**/*.sh")):

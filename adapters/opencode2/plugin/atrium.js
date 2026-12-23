@@ -152,7 +152,7 @@ function emit(event, payload) {
   }
 }
 
-function runAtriumCapture(args, stdin, timeoutMs = 2500) {
+function runAtriumCapture(args, stdin, timeoutMs = 2500, late = "") {
   if (!ATRIUM_ACTIVE) return Promise.resolve("");
   return new Promise((resolveCapture) => {
     let out = "";
@@ -167,11 +167,11 @@ function runAtriumCapture(args, stdin, timeoutMs = 2500) {
       const child = spawn(ATRIUM_CLI, args, { stdio: ["pipe", "pipe", "ignore"] });
       const timer = setTimeout(() => {
         try {
-          child.kill();
+          child.kill("SIGKILL");
         } catch {
           /* already gone */
         }
-        finish("");
+        finish(late);
       }, timeoutMs);
       child.stdout.on("data", (d) => {
         out += d.toString();
@@ -197,8 +197,8 @@ function runAtriumCapture(args, stdin, timeoutMs = 2500) {
 
 // Catastrophic-command guard: keyed on the payload (`command`/`cmd`), never
 // the tool name, so 2.x `shell`, MCP shell servers, and Code Mode nested calls
-// are all checked. Fails open on old CLI/timeout/unreadable output, logging
-// the failure and marking the pane marker `degraded`.
+// are all checked. Fails open on an old CLI or unreadable output, logging the
+// failure and marking the pane marker `degraded`. No answer in time refuses.
 function shellQuote(word) {
   return /^[A-Za-z0-9_\/.:=@%+,-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
 }
@@ -248,19 +248,28 @@ async function refuseCatastrophicCommand(input, fallbackCwd) {
   for (const command of commandsOf(input)) await refuseOne(command, input, fallbackCwd);
 }
 
+// The answer when the guard has none after 4 seconds: a busy computer must not
+// switch it off (ATR-6692).
+const GUARD_TOO_SLOW = JSON.stringify({
+  verdict: "refuse",
+  message:
+    "atrium could not check this for safety within 4 seconds, so it did not run. This computer is probably very busy. Wait a moment, then try the same thing again.",
+});
+
 async function refuseOne(command, input, fallbackCwd) {
   const cwdField = input.workdir ?? input.cwd;
   const cwd = absoluteCwd(typeof cwdField === "string" && cwdField ? cwdField : ".", fallbackCwd);
   const out = await runAtriumCapture(
     ["guard", "check", "--command", command, "--cwd", cwd, "--format", "json"],
     null,
-    2000,
+    4000,
+    GUARD_TOO_SLOW,
   );
   let verdict;
   try {
     verdict = JSON.parse(out);
   } catch {
-    guardFailed(out.trim() ? "unreadable answer" : "no answer (old CLI, timeout or error)", command);
+    guardFailed(out.trim() ? "unreadable answer" : "no answer (old CLI or error)", command);
     return;
   }
   if (verdict?.verdict === "refuse" && typeof verdict.message === "string") {

@@ -5,6 +5,6 @@
   "executionNum": 0,
   "fullyIdle": true,
   "terminationReason": "NO_TOOL_CALL",
-  "transcriptPath": "/tmp/atrium-test-transcript.jsonl",
+  "transcriptPath": "adapters/antigravity/tests/fixtures/stop/transcript.jsonl",
   "workspacePaths": ["/Users/test/dev/myproject"]
 }
