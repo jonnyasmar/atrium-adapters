@@ -12,7 +12,7 @@
       "id": "atrium-skill",
       "remotePath": "skills/atrium/SKILL.md",
       "target": "adapter-skill",
-      "sha256": "67f61374f4aaefc11574262d9798d93b989ceda4594e01b3cdd528c76c49bbd9"
+      "sha256": "ae072e50b00a53c76f2ac1c9f4cbdcb1cdaf7669e3f91a7d7d329506b2bf5d46"
     },
     {
       "id": "atrium-skill-session-worktree-move",
@@ -129,7 +129,7 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "2bfe87efaa267489bb2964b98248629aa2c89696",
-    "generation": 145
+    "commit": "2f6aca9d0655295c25aa542e309e9eecbef10888",
+    "generation": 146
   }
 }

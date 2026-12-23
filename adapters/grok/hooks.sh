@@ -137,18 +137,37 @@ build_hooks_json() {
 
   # SessionStart manifest. Split into a hook per section so each receives
   # Grok's per-hook output budget independently; director-rules prints nothing
-  # for anyone atrium gives no rules, projects nothing for anyone with no
+  # for anyone atrium gives no rules, director-asks (part 2 of a director's
+  # rules) nothing for anyone but a director, projects nothing for anyone with no
   # project cards.
-  local ctx_section ctx_cmd ctx_entry
-  for ctx_section in context agent director-rules skills projects; do
-    if [ -n "$WINDOWS_HOOK" ]; then
-      ctx_cmd="$WINDOWS_HOOK manifest $ctx_section"
-    else
-      ctx_cmd="$(printf '%s; %s; [ -n "${ATRIUM:-}" ] && "${ATRIUM_CLI_PATH:-atrium}" skills resolve-manifest --pane-id "${ATRIUM_PANE_ID:-}" --adapter grok --section %s 2>/dev/null || true' \
-        "$ATRIUM_HOOK_MARKER_PREFIX" "$CHAT_SDK_GUARD" "$ctx_section")"
+  #
+  # The director-rules hook vouches that the director-asks one is installed
+  # beside it (ATRIUM_DIRECTOR_ASKS_HOOK, `with-asks` on Windows). Without its
+  # word, as in a session still running older hooks, atrium has part 1 point to
+  # part 2. An older CLI ignores the variable; it would refuse a flag. When the
+  # request for either part fails, its hook prints atrium's own pointer to it.
+  #
+  # Those two get 12 seconds, since the CLI itself gives up after 10 and the
+  # pointer comes after. The others keep 5: Grok runs these one after another,
+  # so their limits add up.
+  local ctx_section ctx_cmd ctx_entry ctx_env ctx_word ctx_else ctx_limit
+  for ctx_section in context agent director-rules director-asks skills projects; do
+    ctx_env="" ctx_word="" ctx_else=true ctx_limit=5
+    if [ "$ctx_section" = director-rules ]; then
+      ctx_env="ATRIUM_DIRECTOR_ASKS_HOOK=1 " ctx_word=" with-asks"
     fi
-    ctx_entry="$(jq -n --arg cmd "$ctx_cmd" \
-      '[{hooks: [{type: "command", command: $cmd, timeout: 5}]}]')"
+    case "$ctx_section" in director-*)
+      ctx_limit=12
+      ctx_else='{ s=$?; [ -z "${ATRIUM:-}" ] || bash "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/director-rules-pointer.sh" grok '"$ctx_section"' $s; } 2>/dev/null || true'
+    esac
+    if [ -n "$WINDOWS_HOOK" ]; then
+      ctx_cmd="$WINDOWS_HOOK manifest $ctx_section$ctx_word"
+    else
+      ctx_cmd="$(printf '%s; %s; [ -n "${ATRIUM:-}" ] && %s"${ATRIUM_CLI_PATH:-atrium}" skills resolve-manifest --pane-id "${ATRIUM_PANE_ID:-}" --adapter grok --section %s 2>/dev/null || %s' \
+        "$ATRIUM_HOOK_MARKER_PREFIX" "$CHAT_SDK_GUARD" "$ctx_env" "$ctx_section" "$ctx_else")"
+    fi
+    ctx_entry="$(jq -n --arg cmd "$ctx_cmd" --argjson limit "$ctx_limit" \
+      '[{hooks: [{type: "command", command: $cmd, timeout: $limit}]}]')"
     hooks="$(jq --argjson ctx "$ctx_entry" '.SessionStart += $ctx' <<< "$hooks")"
   done
 
@@ -191,15 +210,22 @@ EOF
   # old CLI can never block a command (Grok reads exit 2 as a deny). `Bash` is
   # the Claude-style alias Grok maps to its shell tool. No CHAT_SDK_GUARD: the
   # ACP engine runs these hooks in chat panes too.
+  #
+  # Grok runs the call when a hook overruns its limit, so guard-hook.sh refuses
+  # after 4 seconds without an answer, and the limit leaves it room (ATR-6680).
+  # When that file is missing or damaged, the guard is called directly; when
+  # it was killed, maybe with the input read, the call is refused.
+  # `failClosed` would also refuse on a timeout, but it stops every command
+  # when the hook itself is gone, so it stays out.
   local guard_cmd guard_entry
   if [ -n "$WINDOWS_HOOK" ]; then
     guard_cmd="$WINDOWS_HOOK guard"
   else
-    guard_cmd="$(printf '%s; %s; "${ATRIUM_CLI_PATH:-%s}" guard check --adapter grok 2>/dev/null || true' \
+    guard_cmd="$(printf '%s; %s; rc=0; bash "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/guard-hook.sh" grok 2>/dev/null || rc=$?; [ $rc -le 128 ] || { echo "The atrium safety check was stopped before it answered, so this did not run. Try again." >&2; exit 2; }; [ $rc = 10 ] || "${ATRIUM_CLI_PATH:-%s}" guard check --adapter grok 2>/dev/null || true' \
       "$ATRIUM_HOOK_MARKER_PREFIX" "$PANE_GUARD" "$ATRIUM_CLI_FALLBACK")"
   fi
   guard_entry="$(jq -n --arg cmd "$guard_cmd" \
-    '[{matcher: "Bash", hooks: [{type: "command", command: $cmd, timeout: 5}]}]')"
+    '[{matcher: "Bash", hooks: [{type: "command", command: $cmd, timeout: 15}]}]')"
   hooks="$(jq --argjson g "$guard_entry" '.PreToolUse += $g' <<< "$hooks")"
 
   # Keep the launch-time --rules wrapper as a compatibility fallback for

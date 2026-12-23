@@ -18,7 +18,7 @@
           {
             "type": "command",
             "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section context 2>/dev/null || true",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
@@ -28,7 +28,7 @@
           {
             "type": "command",
             "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section agent 2>/dev/null || true",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
@@ -37,8 +37,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section director-rules 2>/dev/null || true",
-            "timeout": 5
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && ATRIUM_DIRECTOR_ASKS_HOOK=1 \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section director-rules 2>/dev/null || { s=$?; [ -z \"${ATRIUM:-}\" ] || bash \"${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/director-rules-pointer.sh\" codex director-rules $s; } 2>/dev/null || true",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|new",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section director-asks 2>/dev/null || { s=$?; [ -z \"${ATRIUM:-}\" ] || bash \"${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/director-rules-pointer.sh\" codex director-asks $s; } 2>/dev/null || true",
+            "timeout": 20
           }
         ]
       },
@@ -48,7 +58,7 @@
           {
             "type": "command",
             "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section skills 2>/dev/null || true",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
@@ -58,7 +68,7 @@
           {
             "type": "command",
             "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section projects 2>/dev/null || true",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
@@ -111,8 +121,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -n \"${ATRIUM:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" guard check --adapter codex || exit 2",
-            "timeout": 5
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -n \"${ATRIUM:-}\" ] || exit 0; rc=0; bash \"${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/guard-hook.sh\" codex || rc=$?; [ $rc -le 128 ] || { echo \"The atrium safety check was stopped before it answered, so this did not run. Try again.\" >&2; exit 2; }; case $rc in 10) ;; 13) exit 2 ;; *) \"${ATRIUM_CLI_PATH:-atrium}\" guard check --adapter codex || exit 2 ;; esac",
+            "timeout": 15
           }
         ]
       }
@@ -272,11 +282,11 @@
           {
             "type": "command",
             "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section context 2>/dev/null || true",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
-      "hash": "sha256:f29abfbb3af221c907fcf8cb73052d03bdc38620c7164ef421eb9d2c8fdde18f",
+      "hash": "sha256:8d03863c4a253d484c80301316bf1ffea8cc5b02616c1d4ebaffbdf9eb9e7f18",
       "guard": false
     },
     {
@@ -289,11 +299,11 @@
           {
             "type": "command",
             "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section agent 2>/dev/null || true",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
-      "hash": "sha256:58b9bbeeaa6143b006ef3b1cfa31e47d9985ef650b4e708f5c8263f2fe056b50",
+      "hash": "sha256:9b545a824cbcdd8350a42659779b6818d8d7de5c53fd511e348ef3d0f4c40da1",
       "guard": false
     },
     {
@@ -305,12 +315,29 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section director-rules 2>/dev/null || true",
-            "timeout": 5
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && ATRIUM_DIRECTOR_ASKS_HOOK=1 \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section director-rules 2>/dev/null || { s=$?; [ -z \"${ATRIUM:-}\" ] || bash \"${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/director-rules-pointer.sh\" codex director-rules $s; } 2>/dev/null || true",
+            "timeout": 20
           }
         ]
       },
-      "hash": "sha256:e86b937a3590cfcad716227a9292c05aec4e5d8110100427301867dd4eb1d644",
+      "hash": "sha256:e9dd3fc6777cc4ffd334e84205b6bf701a20aa54db94b3c4d42d0a4703093815",
+      "guard": false
+    },
+    {
+      "event": "SessionStart",
+      "eventName": "sessionStart",
+      "label": "session_start",
+      "group": {
+        "matcher": "startup|resume|clear|new",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section director-asks 2>/dev/null || { s=$?; [ -z \"${ATRIUM:-}\" ] || bash \"${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/director-rules-pointer.sh\" codex director-asks $s; } 2>/dev/null || true",
+            "timeout": 20
+          }
+        ]
+      },
+      "hash": "sha256:ed1bb06619b8944457522a931c81707101b8be79745c1e8ede8e2872eafa0324",
       "guard": false
     },
     {
@@ -323,11 +350,11 @@
           {
             "type": "command",
             "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section skills 2>/dev/null || true",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
-      "hash": "sha256:20f82ffa0801db5afd60b75966fe6b354f84296bff2cb8377acac8b63d296dbb",
+      "hash": "sha256:1bddb2e829f150ea7aba2b1c3394bffe0e2b544ff8a3f2fd00aa7f5db5600912",
       "guard": false
     },
     {
@@ -340,11 +367,11 @@
           {
             "type": "command",
             "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -z \"${ATRIUM_CHAT_SDK_HOOKS:-}\" ] || exit 0; [ -n \"${ATRIUM:-}\" ] && \"${ATRIUM_CLI_PATH:-atrium}\" skills resolve-manifest --pane-id \"${ATRIUM_PANE_ID:-}\" --adapter codex --section projects 2>/dev/null || true",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       },
-      "hash": "sha256:3eb5ea1ba766b0a914230c35293261beded6d408ed3a6705f03f783964cbc8c3",
+      "hash": "sha256:50a430c9d51ff4c949a7456b462599890abdf8a8bb92c8923d7a6420520a48f1",
       "guard": false
     },
     {
@@ -424,12 +451,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -n \"${ATRIUM:-}\" ] || exit 0; \"${ATRIUM_CLI_PATH:-atrium}\" guard check --adapter codex || exit 2",
-            "timeout": 5
+            "command": "ATRIUM_HOOK_MARKER=atrium-runtime-hook; [ -n \"${ATRIUM:-}\" ] || exit 0; rc=0; bash \"${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/guard-hook.sh\" codex || rc=$?; [ $rc -le 128 ] || { echo \"The atrium safety check was stopped before it answered, so this did not run. Try again.\" >&2; exit 2; }; case $rc in 10) ;; 13) exit 2 ;; *) \"${ATRIUM_CLI_PATH:-atrium}\" guard check --adapter codex || exit 2 ;; esac",
+            "timeout": 15
           }
         ]
       },
-      "hash": "sha256:2af771b9033056a75ae4138deb060da7d8f1f951abee6d94267cff3492975305",
+      "hash": "sha256:8daa5fd94d7300d19bd6a8f595b57bc36c515dba0d3542ca85bc061b832bb9cd",
       "guard": true
     },
     {

@@ -120,6 +120,7 @@ function runAtriumCapture(
   args: string[],
   stdin?: string,
   timeoutMs = 2500,
+  late = "",
 ): Promise<string> {
   if (!ATRIUM_ACTIVE) return Promise.resolve("");
   return new Promise((resolve) => {
@@ -137,11 +138,11 @@ function runAtriumCapture(
       });
       const timer = setTimeout(() => {
         try {
-          child.kill();
+          child.kill("SIGKILL");
         } catch {
           /* already gone */
         }
-        finish("");
+        finish(late);
       }, timeoutMs);
       child.stdout.on("data", (d: Buffer) => {
         out += d.toString();
@@ -165,11 +166,19 @@ function runAtriumCapture(
   });
 }
 
+// The guard's answer when it has none after 4 seconds: a busy computer must not
+// switch it off (ATR-6692).
+const GUARD_TOO_SLOW = JSON.stringify({
+  verdict: "refuse",
+  message:
+    "atrium could not check this for safety within 4 seconds, so it did not run. This computer is probably very busy. Wait a moment, then try the same thing again.",
+});
+
 // atrium's catastrophic-command guard: `atrium guard check` refuses only a
 // shell command that could erase /, the home folder, system folders or a disk.
 // A `{ block, reason }` from tool_call stops the call before it runs and hands
 // the model the reason. Runs in chat panes too and fails open: an atrium CLI
-// from before `guard`, a timeout or unreadable output all allow.
+// from before `guard` or unreadable output allows. No answer in time refuses.
 async function refuseCatastrophicCommand(
   tool: string | undefined,
   input: unknown,
@@ -185,7 +194,8 @@ async function refuseCatastrophicCommand(
   const out = await runAtriumCapture(
     ["guard", "check", "--command", command, "--shell", shell, "--cwd", process.cwd(), "--format", "json"],
     undefined,
-    2000,
+    4000,
+    GUARD_TOO_SLOW,
   );
   try {
     const verdict = JSON.parse(out) as { verdict?: unknown; message?: unknown };
@@ -383,8 +393,10 @@ export default function (pi: ExtensionAPI) {
       emit("permission-request", { ...payload, request_kind: "question" });
       return;
     }
+    // The guard starts first: on a busy computer it needs every moment.
+    const refusal = refuseCatastrophicCommand(e.toolName, e.input);
     emit("pre-tool-use", payload);
-    return refuseCatastrophicCommand(e.toolName, e.input);
+    return refusal;
   });
 
   // tool_result fires after a tool executes, before the LLM receives the

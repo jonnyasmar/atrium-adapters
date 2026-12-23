@@ -99,10 +99,14 @@ resolve_python() {
 }
 
 build_events_json() {
-  local arr='[]' ev cmd
+  local arr='[]' ev cmd timeout
   for ev in $HERMES_EVENTS; do
     cmd="${SHIM} hook ${ev}"
-    arr="$(jq -c --arg ev "$ev" --arg cmd "$cmd" '. + [{event: $ev, command: $cmd, timeout: 10}]' <<<"$arr")"
+    # The guard needs room to refuse after its 4 seconds (guard-hook.sh).
+    timeout=10
+    [ "$ev" != pre_tool_call ] || timeout=15
+    arr="$(jq -c --arg ev "$ev" --arg cmd "$cmd" --argjson timeout "$timeout" \
+      '. + [{event: $ev, command: $cmd, timeout: $timeout}]' <<<"$arr")"
   done
   # Context injection: a second pre_llm_call entry that returns atrium's
   # manifest + pane-rename nudge as {"context": ...} (Hermes appends it to the

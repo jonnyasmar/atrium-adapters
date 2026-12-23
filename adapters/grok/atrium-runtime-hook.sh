@@ -9,6 +9,7 @@
 #
 #   emit <normalize-event> <emit-event>   lifecycle activity
 #   manifest <section>                    SessionStart manifest section
+#                                         (`with-asks`: a director-asks hook runs too)
 #   sigils                                prompt-time +name sigil context
 #   inject <event>                        hook-server context delivery
 #
@@ -45,7 +46,11 @@ case "${1:-}" in
   manifest)
     [ -z "${ATRIUM_CHAT_SDK_HOOKS:-}" ] || exit 0
     [ -n "${ATRIUM:-}" ] || exit 0
+    [ "${3:-}" != with-asks ] || export ATRIUM_DIRECTOR_ASKS_HOOK=1
     "$CLI" skills resolve-manifest --pane-id "${ATRIUM_PANE_ID:-}" --adapter grok --section "${2:-}" 2>/dev/null
+    status=$?
+    [ "$status" = 0 ] \
+      || bash "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/director-rules-pointer.sh" grok "${2:-}" "$status" 2>/dev/null
     exit 0
     ;;
   sigils)
@@ -64,7 +69,11 @@ case "${1:-}" in
     ;;
   guard)
     [ -n "${ATRIUM_PANE_ID:-}" ] || exit 0
-    "$CLI" guard check --adapter grok 2>/dev/null
+    # Sourced rather than run: one process fewer. In POSIX mode or under errexit,
+    # which the environment can turn on, a missing file would end this script.
+    set +e +o posix
+    . "${ATRIUM_DATA_DIR:-$HOME/.atrium}/adapters/shared/guard-hook.sh" grok 2>/dev/null
+    [ $? = 10 ] || "$CLI" guard check --adapter grok 2>/dev/null
     exit 0
     ;;
 esac

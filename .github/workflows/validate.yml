@@ -180,19 +180,27 @@ jobs:
       - name: Validate codex, grok, cursor-agent and antigravity pane guards
         run: bash tests/hook-pane-guards.assert.sh
 
+      - name: Validate how many processes each hook event starts
+        run: python3 tests/hook-process-budget.py
+
       - name: Validate Windows hook commands for grok and claude-code
         run: |
           bash tests/windows-hook-commands.assert.sh
           bash tests/notebook-hook.assert.sh
           python3 tests/terminal-message-context.py
+          python3 tests/hook-context-payloads.py
 
       - name: Validate the catastrophic-command guard hooks
         run: |
           bash tests/command-guard-hooks.assert.sh
+          bash tests/guard-deadline.assert.sh
           bash tests/plugin-command-guard.assert.sh
 
       - name: Validate that global hook configs name no atrium instance
         run: bash tests/global-hooks-name-no-instance.assert.sh
+
+      - name: Validate that declared manifest sections match the installed hooks
+        run: bash tests/manifest-section-hooks.assert.sh
 
       - name: Validate symlinked hook configuration
         run: python3 tests/hook-config-symlinks.py

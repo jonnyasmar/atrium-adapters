@@ -28,7 +28,7 @@
 #
 # Gating: only the first invocation of a user turn (invocationNum==0) injects;
 # continuation invocations (tool-loop steps) emit "{}" so the manifest isn't
-# re-injected mid-turn. Fail-open everywhere: any error emits "{}" so a slow
+# re-injected mid-turn (agy-hook-entry.sh doesn't start this for them). Fail-open everywhere: any error emits "{}" so a slow
 # or unreachable atrium CLI never breaks agy's turn.
 #
 # ATRIUM_CLI_PATH / ATRIUM_DATA_DIR are passed in by the PreInvocation hook
@@ -36,8 +36,6 @@
 # hook environment; ATRIUM_PANE_ID survives and is required.
 
 set -u
-
-payload="$(cat 2>/dev/null || true)"
 
 emit_noop() {
   printf '{}\n'
@@ -49,87 +47,54 @@ emit_noop() {
 
 [ -n "${ATRIUM_PANE_ID:-}" ] || emit_noop
 command -v jq >/dev/null 2>&1 || emit_noop
+SCRIPT_DIR="${BASH_SOURCE[0]//\\//}"
+SCRIPT_DIR="${SCRIPT_DIR%/*}"
+[ -d "$SCRIPT_DIR" ] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=normalize-hook-payload.sh
+. "$SCRIPT_DIR/normalize-hook-payload.sh" || emit_noop
 
-inv="$(printf '%s' "$payload" | jq -r '.invocationNum // 0' 2>/dev/null || echo 0)"
-[ "$inv" = "0" ] || emit_noop
+# Sigils need this turn's prompt, which the user-prompt-submit shape carries.
+agy_read_payload
+agy_normalize user-prompt-submit
+[ "$agy_inv" = "0" ] || emit_noop
 
 CLI="${ATRIUM_CLI_PATH:-$HOME/.atrium/bin/atrium}"
 DATA="${ATRIUM_DATA_DIR:-$HOME/.atrium}"
 
-steps_json='[]'
-add_step() {
-  local text="$1"
-  # Skip empty / whitespace-only parts.
-  [ -n "${text//[[:space:]]/}" ] || return 0
-  # `-n` (null input) is required: stdin was already drained by the
-  # `payload="$(cat)"` above, so without it jq would block/EOF and the
-  # `|| keep` fallback would make every add_step a silent no-op.
-  steps_json="$(jq -cn --arg t "$text" --argjson arr "$steps_json" \
-    '$arr + [{systemMessage: {systemMessage: $t}}]' 2>/dev/null || printf '%s' "$steps_json")"
-}
-
-# Pipeline context (Epic 77/78): POST the native PreInvocation payload to the
-# hook server's route for the given event and read `.atriumContext`. The
-# context_injection pipeline (RunCommandStatusProvider et al.) runs server-side
-# and its provider output is event-specific; its assembled envelope rides the
-# `atriumContext` field. $1 is the kebab-case event (session-start |
-# user-prompt-submit). Fail-open: any missing dep / port / failure / empty body
-# returns "" and the caller skips it.
-fetch_pipeline_context() {
-  local event="$1"
-  command -v curl >/dev/null 2>&1 || return 0
-  local port_file="${DATA}/hook-port"
-  [ -f "$port_file" ] || return 0
-  local port
-  port="$(cat "$port_file" 2>/dev/null || true)"
-  [ -n "$port" ] || return 0
-  local response
-  response="$(curl -fsS \
-    --max-time 2 \
-    --connect-timeout 1 \
-    -X POST \
-    -H "Content-Type: application/json" \
-    -H "X-Atrium-Pane-Id: ${ATRIUM_PANE_ID}" \
-    --data-binary "$payload" \
-    "http://127.0.0.1:${port}/api/adapter/antigravity/${event}" 2>/dev/null || true)"
-  [ -n "$response" ] || return 0
-  printf '%s' "$response" | jq -r '.atriumContext // empty' 2>/dev/null || true
-}
+# Between the parts handed to the last jq; never in JSON or in a manifest.
+SEP=$'\036'
 
 # 1. Manifest (atrium-context.md + skills) — identity envelope → raw text.
-manifest="$("$CLI" skills resolve-manifest --pane-id "$ATRIUM_PANE_ID" --adapter antigravity 2>/dev/null || true)"
-add_step "$manifest"
+manifest="$(exec "$CLI" skills resolve-manifest --pane-id "$ATRIUM_PANE_ID" --adapter antigravity 2>/dev/null)"
 
-# 2. SessionStart run-command pipeline context — assembled by the hook server's
-#    context_injection pipeline, delivered as its own injectSteps systemMessage.
-pipeline_ctx="$(fetch_pipeline_context session-start)"
-add_step "$pipeline_ctx"
-
-# 2b. UserPromptSubmit pipeline context (Epic 78 Story 78.3). antigravity is
-#     injection-capable at UserPromptSubmit via this same PreInvocation hook
-#     (it has no PostToolUse inject point). inv==0 fires on each new user turn,
-#     so the UserPromptSubmit pipeline channel rides here as a distinct step —
-#     78.4's prompt-aware provider serves different content at user-prompt-submit
-#     than at session-start.
-ups_ctx="$(fetch_pipeline_context user-prompt-submit)"
-add_step "$ups_ctx"
-
-# 3. Sigils — resolve `+name` bodies for this turn's prompt. agy's
-#    PreInvocation payload doesn't carry the prompt text, so read the latest
-#    history.jsonl entry (same source normalize-hook-payload.sh uses).
-HISTORY="${HOME}/.gemini/antigravity-cli/history.jsonl"
-prompt=""
-if [ -f "$HISTORY" ]; then
-  prompt="$(tail -n 1 "$HISTORY" 2>/dev/null | jq -r '.display // empty' 2>/dev/null || true)"
-fi
-sigils="$(jq -cn --arg p "$prompt" '{prompt: $p}' 2>/dev/null \
-  | "$CLI" skills resolve-prompt-sigils --pane-id "$ATRIUM_PANE_ID" --adapter antigravity 2>/dev/null \
-  | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null || true)"
-add_step "$sigils"
-
-if [ "$steps_json" = "[]" ]; then
-  emit_noop
+# 2. The hook server's context_injection pipeline (Epic 77/78), for
+#    session-start and then user-prompt-submit: agy has one hook for both, and
+#    the providers answer each differently. Both go in one curl; a request that
+#    fails leaves an empty part.
+contexts=""
+port=""
+[ ! -f "$DATA/hook-port" ] || IFS= read -r port <"$DATA/hook-port" || true
+if [ -n "$port" ] && command -v curl >/dev/null 2>&1; then
+  request=(-fsS --max-time 2 --connect-timeout 1 -X POST -w "$SEP"
+    -H "Content-Type: application/json"
+    -H "X-Atrium-Pane-Id: ${ATRIUM_PANE_ID}"
+    --data-binary "$payload")
+  route="http://127.0.0.1:${port}/api/adapter/antigravity"
+  contexts="$(exec curl "${request[@]}" "$route/session-start" \
+    --next "${request[@]}" "$route/user-prompt-submit" 2>/dev/null)"
 fi
 
-jq -cn --argjson steps "$steps_json" '{injectSteps: $steps}' 2>/dev/null || emit_noop
-exit 0
+# 3. Sigils — `+name` bodies for this turn's prompt.
+sigils="$(exec "$CLI" skills resolve-prompt-sigils --pane-id "$ATRIUM_PANE_ID" --adapter antigravity \
+  2>/dev/null <<<"$normalized")"
+
+# Each part that has text becomes its own injectSteps systemMessage.
+jq -Rsc --arg sep "$SEP" '
+  def chomp: if endswith("\n") then .[:-1] | chomp else . end;
+  split($sep)
+  | [ .[0],
+      (.[1:-1][] | fromjson? | objects | .atriumContext // empty),
+      (.[-1] | fromjson? | objects | .hookSpecificOutput | objects | .additionalContext // empty) ]
+  | map(select(type == "string") | chomp | select(test("\\S")) | {systemMessage: {systemMessage: .}})
+  | if . == [] then {} else {injectSteps: .} end
+' 2>/dev/null <<<"$manifest$SEP$contexts$SEP$sigils" || emit_noop

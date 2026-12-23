@@ -12,16 +12,17 @@ set -euo pipefail
 #     PostInvocation, Stop. NO SessionStart/SessionEnd/UserPromptSubmit/
 #     Notification of its own.
 #   - PreToolUse stdout REQUIRES `decision` ("allow"/"deny"/"ask"/
-#     "force_ask"). Missing or empty stdout = default deny.
-#   - PreInvocation stdin carries `invocationNum` (1-based). atrium emits
-#     session-start when it's 1; user-prompt-submit on every invocation.
-#   - PostInvocation → atrium `stop` (per-turn done).
-#   - Stop → atrium `session-end` (process exit).
+#     "force_ask"). Missing or empty stdout = default deny (older agy); a
+#     hook that fails or times out = the call runs.
+#   - PreInvocation fires for every model call; `invocationNum` counts them
+#     from 0 in each turn. atrium emits session-start each time and
+#     user-prompt-submit for the turn's first (0).
+#   - Stop with `fullyIdle` → atrium `stop` (the turn is done).
 #
 # Debug:
-#   Every hook fire appends a line to /tmp/atrium-agy-hooks.log so we
-#   can verify the hook actually executes and what stdin agy delivered.
-#   Disable with ATRIUM_HOOK_DEBUG=0.
+#   ATRIUM_HOOK_DEBUG=1 makes every hook fire append to
+#   /tmp/atrium-agy-hooks.log: that it ran, the start of the stdin agy
+#   delivered, and the CLI's exit code.
 #
 # Subcommands: install, uninstall, status
 
@@ -34,17 +35,10 @@ if ! command -v jq &>/dev/null; then
   exit 1
 fi
 
-ATRIUM_HOOK_MARKER_PREFIX="ATRIUM_HOOK_MARKER=atrium-runtime-hook"
-
 ensure_hooks_file() {
   mkdir -p "$(dirname "$HOOKS_FILE")"
   [ -f "$HOOKS_FILE" ] || echo '{}' > "$HOOKS_FILE"
 }
-
-# Shared debug-log prefix injected into every hook command. Appends one
-# line per fire with timestamp, pane id, event name, and exit code of
-# the atrium emit (so we can see whether the CLI reached atrium).
-LOG='log() { [ "${ATRIUM_HOOK_DEBUG:-1}" = "0" ] && return; printf "[%s] [pane=%s] %s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${ATRIUM_PANE_ID:-?}" "$*" >> /tmp/atrium-agy-hooks.log 2>/dev/null || true; }'
 
 # Every hook command is `<abs path to agy-hook-entry.sh> <event>`.
 #
@@ -75,7 +69,7 @@ if [ -z "${ATRIUM_PANE_ID:-}" ] || [ ! -f "$entry" ]; then
   esac
   exit 0
 fi
-exec bash "$entry" "$@"'
+. "$entry"'
 
 write_shim() {
   if [ -f "$HOOK_ENTRY" ] && [ "$(cat "$HOOK_ENTRY")" = "$SHIM" ]; then
@@ -113,6 +107,9 @@ build_atrium_hook_block() {
   # (multiple per turn) and wiring it to atrium's stop caused the
   # activity card to bounce. Stop (gated on fullyIdle) is the per-turn
   # signal.
+  # PreToolUse carries the command guard, and agy runs the command when a hook
+  # overruns its limit. agy-hook-entry.sh refuses at 4 s; the rest is room for a
+  # busy machine to start it.
   jq -n \
     --arg pre_tool "$pre_tool" \
     --arg post_tool "$post_tool" \
@@ -120,7 +117,7 @@ build_atrium_hook_block() {
     --arg stop "$stop" \
     '{
       enabled: true,
-      PreToolUse: [{matcher: ".*", hooks: [{type: "command", command: $pre_tool, timeout: 5}]}],
+      PreToolUse: [{matcher: ".*", hooks: [{type: "command", command: $pre_tool, timeout: 15}]}],
       PostToolUse: [{matcher: ".*", hooks: [{type: "command", command: $post_tool, timeout: 5}]}],
       PreInvocation: [{type: "command", command: $pre_inv, timeout: 5}],
       Stop: [{type: "command", command: $stop, timeout: 5}]

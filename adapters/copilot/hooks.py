@@ -107,7 +107,9 @@ def hook_config():
         converted = subprocess.run(["cygpath", "-w", bash], capture_output=True, text=True, check=True)
         bash = converted.stdout.strip()
     return {"version": 1, "hooks": {
-        event: [{"type": "command", "exec": bash, "args": [shim_path().as_posix(), event], "timeoutSec": 5}]
+        event: [{"type": "command", "exec": bash, "args": [shim_path().as_posix(), event],
+                 # The guard needs room to refuse after its 4 seconds (guard-hook.sh).
+                 "timeoutSec": 15 if event == "preToolUse" else 5}]
         for event in EVENTS
     }}
 

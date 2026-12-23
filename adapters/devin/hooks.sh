@@ -38,13 +38,16 @@ hook_command() {
 }
 
 build_all_hooks() {
-  local hooks='{}' native norm emit cmd entry
+  local hooks='{}' native norm emit cmd entry timeout
   while IFS=$'\t' read -r native norm emit; do
     [ -n "${native:-}" ] || continue
     cmd="$(hook_command "$norm" "$emit")"
     # Tool events use matcher ""; lifecycle events use "" as well (Devin docs).
-    entry="$(jq -n --arg cmd "$cmd" \
-      '[{matcher: "", hooks: [{type: "command", command: $cmd, timeout: 10}]}]')"
+    # The guard needs room to refuse after its 4 seconds (guard-hook.sh).
+    timeout=10
+    [ "$native" != PreToolUse ] || timeout=15
+    entry="$(jq -n --arg cmd "$cmd" --argjson timeout "$timeout" \
+      '[{matcher: "", hooks: [{type: "command", command: $cmd, timeout: $timeout}]}]')"
     hooks="$(jq --arg key "$native" --argjson entry "$entry" \
       '.[$key] = $entry' <<< "$hooks")"
   done <<< "$EVENT_MAP"

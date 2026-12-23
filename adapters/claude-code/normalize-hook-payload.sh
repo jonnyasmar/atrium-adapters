@@ -40,12 +40,19 @@
 set -uo pipefail
 
 EVENT="${1:-post-tool-use}"
-input="$(cat)"
+# Read stdin without starting a process. bash reads a pipe one byte at a time, so
+# past the first 8 KB cat takes over: `read` succeeds only when it stopped early.
+# Below, `$(exec jq … <<<…)` costs one process where `$(printf … | jq …)` costs
+# three; this runs on every tool call.
+input=""
+if IFS= read -r -d '' -n 8192 input; then
+  input="$input$(exec cat)"
+fi
 
 case "$EVENT" in
   post-tool-use)
     enriched="$(
-      printf '%s' "$input" | jq -c '
+      exec jq -c '
         . as $p
         | (.tool_name // "") as $tool
         | (.tool_input // {}) as $ti
@@ -80,8 +87,8 @@ case "$EVENT" in
           else
             $p
           end
-      ' 2>/dev/null || true
-    )"
+      ' 2>/dev/null <<<"$input"
+    )" || true
 
     if [ -n "$enriched" ]; then
       printf '%s' "$enriched"
@@ -91,7 +98,7 @@ case "$EVENT" in
     ;;
 
   stop)
-    transcript_path="$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null || true)"
+    transcript_path="$(exec jq -r '.transcript_path // empty' 2>/dev/null <<<"$input")" || true
     last_msg=""
     if [ -n "$transcript_path" ] && [ -f "$transcript_path" ]; then
       # Claude fires this Stop hook a few hundred ms BEFORE the turn's final

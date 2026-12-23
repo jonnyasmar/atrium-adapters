@@ -162,7 +162,7 @@ function emit(event, payload) {
 // and-forget). Used by the system-prompt transform to fetch context to
 // inject. Fail-open: any error / timeout resolves to "" so a slow or
 // unreachable CLI never blocks opencode's request.
-function runAtriumCapture(args, stdin, timeoutMs = 2500) {
+function runAtriumCapture(args, stdin, timeoutMs = 2500, late = "") {
   if (!ATRIUM_ACTIVE) return Promise.resolve("");
   return new Promise((resolve) => {
     let out = "";
@@ -177,11 +177,11 @@ function runAtriumCapture(args, stdin, timeoutMs = 2500) {
       const child = spawn(ATRIUM_CLI, args, { stdio: ["pipe", "pipe", "ignore"] });
       const timer = setTimeout(() => {
         try {
-          child.kill();
+          child.kill("SIGKILL");
         } catch {
           /* already gone */
         }
-        finish("");
+        finish(late);
       }, timeoutMs);
       child.stdout.on("data", (d) => {
         out += d.toString();
@@ -209,8 +209,8 @@ function runAtriumCapture(args, stdin, timeoutMs = 2500) {
 // shell command that could erase /, the home folder, system folders or a disk.
 // Throwing fails the tool call before it runs, and opencode hands the model
 // the message. Runs in chat panes too (`opencode acp` loads this plugin) and
-// fails open: an atrium CLI from before `guard`, a timeout or unreadable
-// output all allow.
+// fails open: an atrium CLI from before `guard` or unreadable output allows.
+// No answer in time refuses.
 //
 // Keyed on the payload, never the tool's name: OpenCode 1.x calls its shell
 // tool `bash`, 2.x calls it `shell`, and an MCP shell server or a Code Mode
@@ -248,7 +248,7 @@ function absoluteCwd(cwd, base) {
   return resolve(base || process.cwd(), c);
 }
 
-// The guard fails open (an old CLI, a timeout, an unreadable answer all allow),
+// The guard fails open (an old CLI or an unreadable answer allows),
 // like the other adapters, but never silently: each failure is logged and the
 // pane's marker says `degraded`, which `hooks.sh pane-guard` reports.
 function guardFailed(reason, command) {
@@ -279,19 +279,28 @@ async function refuseCatastrophicCommand(input, fallbackCwd) {
   for (const command of commandsOf(input)) await refuseOne(command, input, fallbackCwd);
 }
 
+// The answer when the guard has none after 4 seconds: a busy computer must not
+// switch it off (ATR-6692).
+const GUARD_TOO_SLOW = JSON.stringify({
+  verdict: "refuse",
+  message:
+    "atrium could not check this for safety within 4 seconds, so it did not run. This computer is probably very busy. Wait a moment, then try the same thing again.",
+});
+
 async function refuseOne(command, input, fallbackCwd) {
   const cwdField = input.workdir ?? input.cwd;
   const cwd = absoluteCwd(typeof cwdField === "string" && cwdField ? cwdField : ".", fallbackCwd);
   const out = await runAtriumCapture(
     ["guard", "check", "--command", command, "--cwd", cwd, "--format", "json"],
     null,
-    2000,
+    4000,
+    GUARD_TOO_SLOW,
   );
   let verdict;
   try {
     verdict = JSON.parse(out);
   } catch {
-    guardFailed(out.trim() ? "unreadable answer" : "no answer (old CLI, timeout or error)", command);
+    guardFailed(out.trim() ? "unreadable answer" : "no answer (old CLI or error)", command);
     return;
   }
   if (verdict?.verdict === "refuse" && typeof verdict.message === "string") {

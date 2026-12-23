@@ -5,7 +5,7 @@
 # throw; pi/omp: `{ block, reason }`) only when it says so. This loads each real
 # plugin module and pins: the refusal reaches the agent with the CLI's reason,
 # other commands and tools pass, an atrium CLI from before `guard` never
-# blocks, and nothing is asked outside an atrium pane. Needs Node with
+# blocks, one with no answer after 4 seconds refuses, and nothing is asked outside an atrium pane. Needs Node with
 # TypeScript type stripping (22.18+/23.6+).
 set -euo pipefail
 
@@ -38,7 +38,13 @@ echo "$*" >>"$CALLS"
 case "$1" in guard) echo "error: unrecognized subcommand 'guard'" >&2; exit 2 ;; esac
 exit 0
 EOF
-chmod +x "$TMP/atrium" "$TMP/old-atrium"
+# One too busy to answer (ATR-6692): the call must be refused, not let through.
+cat >"$TMP/busy-atrium" <<'EOF'
+#!/bin/sh
+echo "$*" >>"$CALLS"
+case "$1" in guard) echo $$ >"$CALLS.pid"; exec sleep 30 ;; esac
+EOF
+chmod +x "$TMP/atrium" "$TMP/old-atrium" "$TMP/busy-atrium"
 CALLS="$TMP/calls"
 
 run() { # <adapter> <cli> <pane: yes|no> <tool> <command> [field]
@@ -60,6 +66,14 @@ for adapter in opencode opencode2 pi omp; do
     "$(run "$adapter" atrium yes bash 'rm -rf node_modules')"
   expect "$adapter: an old CLI never blocks" '{"outcome":"allowed"}' \
     "$(run "$adapter" old-atrium yes bash 'rm -rf ~ atrium-guard-test-refuse')"
+  started=$SECONDS
+  expect "$adapter: a guard that never answers is a refusal" "refused atrium could not check this" \
+    "$(run "$adapter" busy-atrium yes bash 'echo hello' | jq -r '.outcome + " " + (.reason // "")[0:27]')"
+  seconds=$((SECONDS - started))
+  expect "$adapter: after 4 seconds, not much more" yes \
+    "$([ "$seconds" -ge 3 ] && [ "$seconds" -le 10 ] && echo yes || echo "$seconds s")"
+  expect "$adapter: the guard did not stay behind" gone \
+    "$(kill -0 "$(cat "$CALLS.pid")" 2>/dev/null && echo running || echo gone)"
   expect "$adapter: outside atrium it asks nothing" '{"outcome":"allowed"}|0' \
     "$(run "$adapter" atrium no bash 'rm -rf ~ atrium-guard-test-refuse')|$(guard_calls)"
   # Guarded by payload, not tool name: OpenCode 2.x calls its shell tool
