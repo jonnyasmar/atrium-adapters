@@ -102,14 +102,15 @@ A page can ask the user questions and keep its own layout: mark them on your mar
 </section>
 ```
 
+- **Write every question and every choice in the HTML, never by script.** atrium reads the file, not the running page, so a `data-choice` your script adds can't be answered, and publishing stops. Your script may still fill in what's inside a choice. Don't show a pick yourself ("You picked A"): style `data-atrium-picked`, which atrium sets only when it has taken the pick.
 - **`data-ask="<id>"`** marks one question. The id is your name for it: letters, digits, `-` and `_`, up to 64 characters.
   - The question's text is `data-ask-question`, or else the first heading inside the element.
   - `data-ask-title` is its one-to-three-word tab title.
 - **`data-choice="<value>"`** marks one answer inside a question. Use any element, such as a card, a mockup or a row. Its label is `data-choice-label`, or else its heading or text; `data-choice-detail` adds a line under it.
 - **`data-ask-input`** says what the question takes: `choice` (the default when it has choices), `choices` (several), `words` (the default with no choices) or `number` (with optional `data-ask-min`, `-max`, `-step`, `-unit`). `data-ask-recommend="<value>"` marks your own pick. The form preselects it but shows it as suggested, dimmed with a "Suggested" mark, until the user accepts or changes it.
-- **atrium draws the answer form under your page.** It holds the option rows, a "Your words" box per question, "N of M answered · K suggested", Later, Won't answer and Send. While suggestions are untouched, Send reads "Send · accept K suggested", so that one click accepts them. Clicking a marked choice on your page picks it in that form too. Words, Send, Later and decline happen only in atrium's form, so don't draw your own submit button.
+- **atrium draws the answer form under your page.** It holds the option rows, a "Your words" box per question, "N of M answered · K suggested", Later, Won't answer and Send. While suggestions are untouched, Send reads "Send · accept K suggested", so that one click accepts them. Clicking a marked choice on your page picks it in that form too. Where a pick can't be taken (the page opened outside its chat, or already answered), the click never reaches your script and a short line says so. Words, Send, Later and decline happen only in atrium's form, so don't draw your own submit button.
 - **Style picks as you like.** A picked choice gets `data-atrium-picked`, and an answered question gets `data-atrium-answered`. By default a picked choice gets an accent outline. The optional `atrium-choices` / `atrium-choice` classes give you a ready-made card grid; your own CSS always wins over both.
-- **Mark questions in the HTML you publish, not in markup your script builds later:** publishing reads the file. It warns about anything it can't track (a missing question, a duplicate id, a choice outside a question) and about breaking the guidance limits:
+- **Publishing warns** about anything it can't track (a missing question, a duplicate id, a choice outside a question) and about breaking the guidance limits:
   - about 5 questions;
   - up to 6 choices each;
   - titles of 1–3 words.
