@@ -295,6 +295,54 @@ Use ATR-n keys or IDs. `none` unassigns a track. Reserve `become-track` for an o
 - Put active work in Now (aim for two per track and eight overall), the queue in Next and less urgent work in Later. Order by priority. Without `--after`, moves and reorders go first. Give a plain reason for changes. If Now is full, finish or move something out first. Only if it truly can't wait, retry a bounced move or assignment with `--anyway "<why>"`.
 - Park someday ideas in Wishlist. Use Deferred for a deliberate pause and say why. Bring work back with `move`. If available, `initiative keep <id> [--days <1-30> | --until YYYY-MM-DD]` reverses automatic cooling and holds position (default seven days). Use only for active work.
 
+### Merge, split and retire
+
+Use this part only when `initiative --help` lists `merge` and `split`. While a backfill is waiting for the owner's Apply, use none of it: record a merge in the draft instead.
+
+```bash
+"$ATRIUM_CLI_PATH" initiative merge <id> --into <id> --reason "<why>"
+"$ATRIUM_CLI_PATH" initiative split <id> --name "<name>" --card ATR-n --card ATR-n --card ATR-n [--description "<what it lands>"] --reason "<why>"
+"$ATRIUM_CLI_PATH" track merge <track> --into <track> --reason "<why>"
+"$ATRIUM_CLI_PATH" track retire <track> --reason "<why>"
+```
+
+- Keep initiatives whole by default. Decide a merge or split only as you start work, never to tidy the board or make room in Now.
+- Merge only true duplicates: two of your initiatives building the same deliverable, not neighbours. Merge into the one further along. The merged one closes; its open cards, filings and asks move to the survivor, and anything filed to it later lands there.
+- Split only when all three hold: the part lands on its own, the owner would notice it landing, and what's left is still substantial.
+- Card count or size alone never justifies a split. Follow-up cards stay with what they harden.
+- A split takes only cards filed under the initiative, and each side must keep at least 3 open cards. It prints the new initiative's key. The new one is on the same track, in Next, or in Now when it takes a card being worked. Size it and revise both estimates. If Now is over its limit, move something out.
+- Merge two tracks that turn out to be one theme. Retire a track whose theme is over: its initiatives stay without a track and later filings go to Main, so first `initiative set-track` each still-open one to a fitting track.
+- Write `--reason` plainly, without IDs: the owner reads it beside the change and can push it back, which undoes it.
+
+### Push back, holds and notes
+
+Use this part only when `roadmap --help` lists `changes`. Pushing back, holding and sending notes are owner actions; directors answer on the card.
+
+```bash
+"$ATRIUM_CLI_PATH" roadmap changes [--director <slug>] [--cursor <c>] [--limit <n>] [--json]
+"$ATRIUM_CLI_PATH" task comments <id>
+"$ATRIUM_CLI_PATH" task comment <id> --source agent:<your-slug> --body "<answer>"
+```
+
+- **Push back.** Only the owner can push back a change. They can push back your stage moves, reorders and parks, track changes, resizes, track renames and descriptions, a new initiative (push back parks it in Wishlist), merges, splits, track merges and retires, and atrium's individual cooling moves, while the change is still in the feed and nothing has changed since. A move out of Deferred can't be pushed back, because it would need a new return date. They can't push back their own changes, your `keep`, a new or reordered track, `become-track`, a restored track, a released initiative, a deleted card or track, the daily cooled summary line or a lapsed hold.
+- Pushing back undoes the change at once (merges, splits, track merges and retires replay their moves in reverse), opens a prefilled note for the owner and wakes you right away (`[atrium HQ · roadmap]`). If the owner discards that note before sending, atrium re-applies the change and lifts the block with no wake.
+- While a push back stands, atrium refuses to let you repeat that kind of change on the card. Wait for the owner's note if none has arrived yet, then answer it with `task comment <id> --source agent:<your-slug> --body "<answer>"`. Only a comment signed `agent:<your-slug>` posted after the owner's note clears the block. Keep the answer plain and outcome-focused — accept the call, adjust the plan or state the trade-off briefly without IDs or mechanics — and don't repeat the change just to tidy the board.
+- **Holds.** When the owner moves or drags an initiative, atrium holds it for 14 days (or until its return date if Deferred sooner), until the owner moves it again or it lands. While held, neither you nor automatic cooling can move, park, merge or split it; only the owner can move it. Your `initiative keep` holds off cooling only and never blocks you or the owner.
+- Held-idle wakes apply only to Now, Next and Later. If an owner-held item there sits idle for 7 days (from the later of its last activity or the hold's start), atrium queues one line in your daily wake (`Held by the owner and idle for 7 days:`), once per hold. Wishlist and Deferred never get held-idle wakes.
+- A hold lapses automatically on all open stages (Now, Next, Later, Wishlist and Deferred), recording a non-material `hold_lapsed` change (no dot, cannot be pushed back) and restarting cooling's idle clock from then.
+- On a held-idle wake, don't try to move or park the item. Check why it stalled. If it needs the owner's call before the hold lapses, leave a plain comment on its card (`task comment <id> --source agent:<your-slug> --body "…"`) — or ask in a short `Question` canvas in chat when you need a decision now — naming what is quiet and offering concrete options (keep it there, start it, or move or park it). Otherwise wait for the hold to lapse and resume normal upkeep.
+- **Notes.** The owner can save notes on any initiative or track and send them together with Send all. Each non-blank note lands as an owner comment on its card, oldest first, and wakes you right away (`[atrium HQ · roadmap]`, "The owner sent you a note…" or "The owner sent you N notes…"), quoting up to 20 bullets (each capped at 280 characters, with a count and keys for the rest). If your chat was closed or held, immediate wakes wait and arrive together when it opens. Read the full thread with `task comments <id>` when a note is cut short or more than 20 arrived, answer each on its card with `--source agent:<your-slug>`, and carry out any agreed change.
+- **Changes and the cooled line.** `roadmap changes` reads unseen material changes for you or every director. Individual cooling moves raise no dot; atrium writes one material `cooled` summary line per director per UTC day (no card key, e.g. `atrium cooled 3 idle initiatives`), updating its count in place as more items cool that day. That summary line cannot be pushed back; opening it shows the individual cooling moves inside it, each of which the owner can push back (and you can reverse active ones with `initiative keep`).
+
+### Track-first filing
+
+Automatic track-first content matching is off today (`TRACK_FIRST=false`, gated on its accuracy replay). While it is off, background matching files only to initiatives and leaves unsure turns and cards in Main. Explicit track filing (`initiative link <track> <card>`) works today.
+
+- Once switched on, explicit and derived filings and sure initiative matches still run first unchanged. When no initiative is sure of a turn or unfiled card, atrium ranks your active tracks (by name, description and recent initiatives as examples) and files the item on the sure track — or on a sure active initiative inside it — instead of leaving it in Main.
+- Keep track names and `--description` lines sharp with concrete examples so automatic filing lands cleanly once switched on.
+- Once switched on, creating, renaming or re-describing a track, or restoring one (when the owner pushes back its merge or retire), re-files your last 14 days of unfiled turns and cards (up to 200 of each) onto it when it is the sure match, without moving anything already filed. While it is off, a new track gets only what you file on it yourself.
+- Merging or retiring a track re-files nothing: those act only on what was already in that track and never scan unfiled work.
+
 ### How to estimate
 
 Size the whole deliverable against your own similar work before moving it to Now, or immediately if it starts there. Raise the size if scope grows. Never shrink it as cards finish. The initial size anchors comparisons.
@@ -335,6 +383,8 @@ Check the returned draft and warnings. Repeat the same command with `--dry-run -
 - **Apply** lets atrium apply exactly the draft the owner saw, bound to its preview hash. Never answer for the owner or run apply yourself. A stale draft needs a fresh preview and approval.
 - **Change** means revise from their words, preview again and update the same card.
 - **Not now** parks the offer. Leave resurfacing to atrium. Silence never counts as approval.
+
+After the owner's Apply, once `roadmap migrate --help` lists `--apply-planned`, run `roadmap migrate --director <your-slug> --apply-planned`. It makes the merges you recorded, which the owner approved with the draft. Leave any it skips; it says why. Lands stay recorded.
 
 ## Other directors
 
