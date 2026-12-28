@@ -159,6 +159,11 @@ jobs:
       - name: Validate mise- and npm-prefix-aware update routing
         run: bash tests/mise-managed-updates.assert.sh
 
+      - name: Validate the install recipes that use each maker's own installer
+        run: |
+          node scripts/build-install-recipes.mjs --check
+          bash tests/native-installs.assert.sh
+
       - name: Validate kimi workspace-trust pre-accept
         run: bash tests/kimi-workspace-trust.assert.sh
 

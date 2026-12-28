@@ -39,6 +39,8 @@ version_is_newer() {
 }
 
 command -v jq >/dev/null 2>&1 || json_error "jq not found"
+# A copy the maker's installer added after atrium started is not on PATH yet.
+PATH="$PATH:$HOME/.local/bin"
 CODEX_BIN="$(command -v codex 2>/dev/null || true)"
 [[ -n "$CODEX_BIN" ]] || json_error "codex not found"
 
