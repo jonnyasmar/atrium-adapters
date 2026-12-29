@@ -29,6 +29,12 @@ stub() {
   chmod +x "$1"
 }
 
+# An ordinary user unless a case says root, whoever runs this.
+stub "$BASE/id" <<'EOF'
+#!/bin/sh
+echo "${ID_U:-501}"
+EOF
+
 HOME_DIR="" STUBS="" LOG=""
 new_case() {
   HOME_DIR="$TMP/$1/home" STUBS="$TMP/$1/stubs" LOG="$TMP/$1/log"
@@ -48,7 +54,7 @@ case " \$* " in *" --proto =https --tlsv1.2 "*) ;; *) echo "not https only: \$*"
 case "$1:\$url" in html:*) echo "<html>Sign in to Wi-Fi</html>"; exit 0 ;; *registry.npmjs.org*) echo '{"name":"opencode-ai","version":"1.19.6"}'; exit 0 ;; esac
 case "$1" in
   broken) printf '#!/bin/sh\necho "disk full" >&2; exit 1\n' ;;
-  ok) printf '#!/bin/sh\necho "maker args: \$* noninteractive=\$CODEX_NON_INTERACTIVE" >>"$LOG"\nmkdir -p "$DIR"\nprintf "#!/bin/sh\\\\necho $VERSION\\\\n" >"$DIR/$BINARY"\nchmod +x "$DIR/$BINARY"\n[ "$ADAPTER" != opencode ] || cp "$DIR/$BINARY" "$DIR/opencode2"\n' ;;
+  ok) printf '#!/bin/sh\necho "maker args: \$* noninteractive=\$CODEX_NON_INTERACTIVE" >>"$LOG"\nmkdir -p "$DIR"\nprintf "#!/bin/sh\\\\necho $VERSION\\\\n" >"$DIR/$BINARY"\nchmod +x "$DIR/$BINARY"\n[ "$ADAPTER" != opencode ] || cp "$DIR/$BINARY" "$DIR/opencode2"\ncommand -v $BINARY >/dev/null || echo "off PATH" >>"$LOG"\n' ;;
 esac
 EOF
   ln -sf "$(command -v cp)" "$STUBS/cp"
@@ -102,6 +108,10 @@ check_adapter() {
   if [ "$ADAPTER" = opencode ]; then
     grep -q -- '--version 1.19.6' "$LOG" || fail "opencode: must ask for 1.x" "$(cat "$LOG")"
     [ ! -e "$DIR/opencode2" ] || fail "opencode: left an opencode2 that starts 1.x"
+  fi
+  # GitHub's installer stops to ask about PATH when it can't find the program.
+  if [ "$ADAPTER" = copilot ]; then
+    ! grep -q 'off PATH' "$LOG" || fail "copilot: its installer would stop to ask about PATH"
   fi
   : >"$LOG"
   run
@@ -199,6 +209,32 @@ check_adapter omp omp "Oh My Pi" "install -g --allow-scripts=bun bun @oh-my-pi/p
   @oh-my-pi/pi-coding-agent "" "" https://omp.sh/install
 check_adapter opencode opencode OpenCode "install -g --allow-scripts=opencode-ai opencode-ai" \
   opencode-ai 1.19.6 .opencode/bin https://opencode.ai/install
+check_adapter copilot copilot "GitHub Copilot" "install -g @github/copilot" @github/copilot "" "" \
+  https://gh.io/copilot-install
+
+# GitHub's installer takes its folder from PREFIX, and root's is /usr/local.
+ADAPTER=copilot BINARY=copilot VERSION=9.9.9
+new_case copilot-prefix; DIR="$HOME_DIR/custom/bin"; make_curl ok
+run PREFIX="$HOME_DIR/custom"
+expect "with PREFIX" 0 "atrium: GitHub Copilot is installed at $DIR/copilot."
+
+# Root's copy goes where this test must not write, so the installer only reports
+# the folder it was offered. Skipped where a real copy is already there.
+if [ ! -e /usr/local/bin/copilot ]; then
+  new_case copilot-root
+  stub "$STUBS/curl" <<'EOF'
+#!/usr/bin/env bash
+cat <<'INSTALLER'
+#!/bin/sh
+echo "first on PATH: ${PATH%%:*}"
+exit 1
+INSTALLER
+EOF
+  run ID_U=0
+  case "$OUT" in *"first on PATH: /usr/local/bin"*) ;; *) fail "copilot as root: wrong folder" "$OUT" ;; esac
+  run
+  case "$OUT" in *"first on PATH: $HOME_DIR/.local/bin"*) ;; *) fail "copilot: wrong folder" "$OUT" ;; esac
+fi
 
 # Not a tool in ~/.local/bin, which some systems add to every PATH themselves.
 ADAPTER=opencode BINARY=opencode REL=.opencode/bin VERSION=1.19.6
@@ -328,7 +364,10 @@ EOF
   [ "$had" = "$([ -e "$DIR/opencode2" ] && echo yes || echo no)" ] || fail "opencode upgrade: wrong opencode2 (had: $had)"
 done
 
-for name in claude-code codex omp opencode opencode2; do
+# Copilot's Mac and Linux run GitHub's one installer; Windows stays with winget.
+[ "$(recipe copilot macos cmd)" = "$(recipe copilot linux cmd)" ] || fail "copilot: Linux and macOS cmd differ"
+[ "$(recipe copilot windows script)" = null ] || fail "copilot: Windows keeps its cmd"
+for name in claude-code codex omp opencode opencode2 copilot; do
   [ "$(recipe "$name" linux script)" = "$(recipe "$name" macos script)" ] || fail "$name: Linux and macOS differ"
   # Windows PowerShell reads a file without a byte order mark in the local codepage.
   if recipe "$name" windows script | LC_ALL=C grep -q '[^ -~]'; then fail "$name: its Windows script must be plain ASCII"; fi

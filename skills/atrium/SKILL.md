@@ -29,6 +29,7 @@ Each bucket is one top-level verb. Run `<verb> --help` for its full surface.
 - **`pane`** — Create, read, write, focus, close, rename, resize, split panes (terminals, editors, browsers, agent sessions). `pane read` returns what the user sees: a terminal's rendered text, or an agent chat's whole transcript, compactions included. `--lines N` (default 200), `--offset N` to page back, `--from-start` to read from the oldest line. Your own chat's earlier chapters: **Searching past sessions** below.
 - **`transcript`** — Indexed full-text search across your history (`transcript search "<words>"`): every chapter of your main chat, side chats, and delegated worker runs, ranked newest-relevant first, with exact `pane read --around <anchor>` commands.
 - **`note`** — Workspace-scoped notes in four modes (markdown, sketch, canvas, html): new / list / read / write / search / open / delete / `canvas-patch` / history. Markdown supports mermaid via fenced code blocks. See **Notes** below.
+- **`design`** — Design boards: designs side by side on a canvas beside a chat. Only when you're asked for one or about one, or your brief names one; never offer it. Read `design guide` first. If that fails, this atrium has no boards yet: use an HTML page.
 - **`room`** — List, switch, close rooms.
 - **`workspace`** — List, create, switch, delete workspaces (project directories with their own pane layouts).
 - **`worktree`** — Create/list/remove git worktrees, each bound to its own child workspace. **Use `worktree create`, never raw `git worktree add`** — see **Worktrees** below.
