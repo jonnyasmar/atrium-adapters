@@ -5,7 +5,7 @@
   "description": "GitHub's terminal coding agent",
   "accent": "#8957e5",
   "binary": "copilot",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "icon": "icon.svg",
   "updateCommand": ["copilot", "update"],
   "skillInstallPath": "~/.copilot/skills/atrium/SKILL.md",
@@ -15,7 +15,7 @@
     "wellKnownPaths": ["/opt/homebrew/bin/copilot", "/usr/local/bin/copilot", "~/.local/bin/copilot", "~/AppData/Local/Microsoft/WinGet/Links/copilot.exe"]
   },
   "install": {
-    "macos": {"cmd": "brew install --cask copilot-cli", "postInstallAuth": true},
+    "macos": {"cmd": "curl -fsSL https://gh.io/copilot-install | bash", "postInstallAuth": true},
     "linux": {"cmd": "curl -fsSL https://gh.io/copilot-install | bash", "postInstallAuth": true},
     "windows": {"cmd": "winget install --id GitHub.Copilot --exact", "postInstallAuth": true}
   },

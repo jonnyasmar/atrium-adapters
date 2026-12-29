@@ -116,6 +116,24 @@ export const TOOLS = {
     // The maker has no Windows installer that runs without Git Bash.
     windows: null,
   },
+  copilot: {
+    title: "GitHub Copilot",
+    command: "copilot",
+    npm: { owner: "@github/copilot", flags: "", packages: "@github/copilot" },
+    unix: {
+      url: "https://gh.io/copilot-install",
+      dir: "${PREFIX:-$HOME/.local}/bin",
+      // As root, the maker's installer puts it under /usr/local instead.
+      env: '[ "$(id -u)" != 0 ] || b="${PREFIX:-/usr/local}/bin"',
+      // It asks, in the terminal, whether to edit a startup file unless it can
+      // already find the program. Nothing answers that question here.
+      run: 'PATH="$b:$PATH" bash',
+      addPath: true,
+    },
+    // winget is GitHub's own Windows route and needs no Node, so Windows keeps
+    // its `cmd`.
+    windows: "cmd",
+  },
 };
 
 const joinSteps = (steps) => steps.filter(Boolean).join("; ");
@@ -261,7 +279,8 @@ export function windowsScript(tool) {
 
 export function installScripts(tool) {
   const unix = unixScript(tool);
-  return { macos: unix, linux: unix, windows: windowsScript(tool) };
+  const windows = tool.windows === "cmd" ? undefined : windowsScript(tool);
+  return { macos: unix, linux: unix, windows };
 }
 
 /**

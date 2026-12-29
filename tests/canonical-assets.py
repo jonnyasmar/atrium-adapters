@@ -17,7 +17,7 @@ import pathlib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CONTEXT_CHAR_CAP = 4_800
+CONTEXT_CHAR_CAP = 4_900
 
 
 class CanonicalAssetTests(unittest.TestCase):

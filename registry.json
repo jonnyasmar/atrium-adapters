@@ -15,16 +15,18 @@
         "windows"
       ],
       "official": true,
-      "version": "0.2.3",
+      "version": "0.2.4",
       "minAppVersion": "0.351.0",
       "models": [],
       "install": {
         "macos": {
-          "cmd": "brew install --cask copilot-cli",
+          "cmd": "curl -fsSL https://gh.io/copilot-install | bash",
+          "script": "n=\"GitHub Copilot\"; b=\"${PREFIX:-$HOME/.local}/bin\"; u=https://gh.io/copilot-install; r=\"\"\n[ -z \"${ATRIUM_REAL_ZDOTDIR:-}\" ] || export ZDOTDIR=\"$ATRIUM_REAL_ZDOTDIR\"\n[ \"$(id -u)\" != 0 ] || b=\"${PREFIX:-/usr/local}/bin\"\nstop() { printf \"\\natrium: %s was not installed. %s\\n\" \"$n\" \"$1\" >&2; exit 1; }\npath() { case \":$PATH:\" in *\":$b:\"*) return ;; esac; case \"${SHELL##*/}\" in fish) \"$SHELL\" -c 'fish_add_path -- \"$argv[1]\"' -- \"$b\" || echo \"atrium: could not add $b to PATH in fish.\" ;; zsh) path_in \"${ZDOTDIR:-$HOME}/.zshrc\" ;; bash) path_in \"$HOME/.bashrc\"; for f in \"$HOME/.bash_profile\" \"$HOME/.bash_login\" \"$HOME/.profile\"; do [ ! -e \"$f\" ] || break; done; path_in \"$f\" ;; *) path_in \"$HOME/.profile\" ;; esac; }; path_in() { l=\"export PATH='$(printf %s \"$b\" | sed \"s/'/'\\\\\\\\''/g\")':\\\"\\$PATH\\\"\"; grep -qsxF \"$l\" \"$1\" || printf \"\\n# Added by atrium for %s\\n%s\\n\" \"$n\" \"$l\" >>\"$1\" || echo \"atrium: could not add $b to PATH in $1.\"; }\nx=\"$(command -v copilot)\" || x=\"$b/copilot\"\nif [ -x \"$x\" ] && \"$x\" --version >/dev/null 2>&1; then [ \"$x\" != \"$b/copilot\" ] || path; echo \"atrium: $n is already installed at $x.\"; exit 0; fi\nif command -v npm >/dev/null; then if [ -d \"$HOME/.local/lib/node_modules/@github/copilot\" ]; then echo \"atrium: npm already manages $n here, so npm installs it.\"; npm install -g --prefix \"$HOME/.local\" @github/copilot && { b=\"$HOME/.local/bin\"; path; exit 0; }; stop \"npm failed, as shown above.\"; elif npm ls -g --depth=0 @github/copilot >/dev/null 2>&1; then echo \"atrium: npm already manages $n here, so npm installs it.\"; npm install -g @github/copilot && exit 0; stop \"npm failed, as shown above.\"; fi; fi\nif ! command -v curl >/dev/null; then r=\"Its installer needs curl, which is missing here.\"; elif ! s=\"$(curl -fsSL --proto '=https' --tlsv1.2 --connect-timeout 20 \"$u\")\"; then r=\"Its installer could not be downloaded from $u. Check the internet connection.\"; elif [ \"${s:0:2}\" != \"#!\" ]; then r=\"$u answered with something other than an installer. A network sign-in page or a blocked region can cause that.\"; elif printf \"%s\\n\" \"$s\" | PATH=\"$b:$PATH\" bash && \"$b/copilot\" --version >/dev/null 2>&1; then path; printf \"\\natrium: %s is installed at %s.\\n\" \"$n\" \"$b/copilot\"; exit 0; else r=\"Its installer stopped with an error, shown above.\"; fi\nif command -v npm >/dev/null; then echo \"atrium: $r Trying npm.\"; npm install -g @github/copilot && exit 0; npm install -g --prefix \"$HOME/.local\" @github/copilot && { b=\"$HOME/.local/bin\"; path; exit 0; }; r=\"$r npm could not install it either.\"; fi\nstop \"$r\"\n",
           "postInstallAuth": true
         },
         "linux": {
           "cmd": "curl -fsSL https://gh.io/copilot-install | bash",
+          "script": "n=\"GitHub Copilot\"; b=\"${PREFIX:-$HOME/.local}/bin\"; u=https://gh.io/copilot-install; r=\"\"\n[ -z \"${ATRIUM_REAL_ZDOTDIR:-}\" ] || export ZDOTDIR=\"$ATRIUM_REAL_ZDOTDIR\"\n[ \"$(id -u)\" != 0 ] || b=\"${PREFIX:-/usr/local}/bin\"\nstop() { printf \"\\natrium: %s was not installed. %s\\n\" \"$n\" \"$1\" >&2; exit 1; }\npath() { case \":$PATH:\" in *\":$b:\"*) return ;; esac; case \"${SHELL##*/}\" in fish) \"$SHELL\" -c 'fish_add_path -- \"$argv[1]\"' -- \"$b\" || echo \"atrium: could not add $b to PATH in fish.\" ;; zsh) path_in \"${ZDOTDIR:-$HOME}/.zshrc\" ;; bash) path_in \"$HOME/.bashrc\"; for f in \"$HOME/.bash_profile\" \"$HOME/.bash_login\" \"$HOME/.profile\"; do [ ! -e \"$f\" ] || break; done; path_in \"$f\" ;; *) path_in \"$HOME/.profile\" ;; esac; }; path_in() { l=\"export PATH='$(printf %s \"$b\" | sed \"s/'/'\\\\\\\\''/g\")':\\\"\\$PATH\\\"\"; grep -qsxF \"$l\" \"$1\" || printf \"\\n# Added by atrium for %s\\n%s\\n\" \"$n\" \"$l\" >>\"$1\" || echo \"atrium: could not add $b to PATH in $1.\"; }\nx=\"$(command -v copilot)\" || x=\"$b/copilot\"\nif [ -x \"$x\" ] && \"$x\" --version >/dev/null 2>&1; then [ \"$x\" != \"$b/copilot\" ] || path; echo \"atrium: $n is already installed at $x.\"; exit 0; fi\nif command -v npm >/dev/null; then if [ -d \"$HOME/.local/lib/node_modules/@github/copilot\" ]; then echo \"atrium: npm already manages $n here, so npm installs it.\"; npm install -g --prefix \"$HOME/.local\" @github/copilot && { b=\"$HOME/.local/bin\"; path; exit 0; }; stop \"npm failed, as shown above.\"; elif npm ls -g --depth=0 @github/copilot >/dev/null 2>&1; then echo \"atrium: npm already manages $n here, so npm installs it.\"; npm install -g @github/copilot && exit 0; stop \"npm failed, as shown above.\"; fi; fi\nif ! command -v curl >/dev/null; then r=\"Its installer needs curl, which is missing here.\"; elif ! s=\"$(curl -fsSL --proto '=https' --tlsv1.2 --connect-timeout 20 \"$u\")\"; then r=\"Its installer could not be downloaded from $u. Check the internet connection.\"; elif [ \"${s:0:2}\" != \"#!\" ]; then r=\"$u answered with something other than an installer. A network sign-in page or a blocked region can cause that.\"; elif printf \"%s\\n\" \"$s\" | PATH=\"$b:$PATH\" bash && \"$b/copilot\" --version >/dev/null 2>&1; then path; printf \"\\natrium: %s is installed at %s.\\n\" \"$n\" \"$b/copilot\"; exit 0; else r=\"Its installer stopped with an error, shown above.\"; fi\nif command -v npm >/dev/null; then echo \"atrium: $r Trying npm.\"; npm install -g @github/copilot && exit 0; npm install -g --prefix \"$HOME/.local\" @github/copilot && { b=\"$HOME/.local/bin\"; path; exit 0; }; r=\"$r npm could not install it either.\"; fi\nstop \"$r\"\n",
           "postInstallAuth": true
         },
         "windows": {
@@ -32,7 +34,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "23018847a4a3b49ee84750ea81b592423098f46c6b9c2c4113b252d45cadd448",
+      "contentSha256": "80fb40e4c4401fd10f6898b0a463a98f77eadd92d132f8116bacb5a25fc87c96",
       "maxAppVersion": null
     },
     {
@@ -547,8 +549,8 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "839a0a0c740153033537cc6629c80b93e90b49ee",
-    "sharedSha256": "ab80306e195882598dac4cfd3f1c1b38e1011123759053acf127ad94bf6d10e1",
+    "commit": "994a7b9dfddcc19290e5b1b591572dfa757dae1d",
+    "sharedSha256": "0891278f030fe2c9c163101c4ef729afc81c81eea9f1815eb9e0038d45f956ec",
     "schemaSha256": "8cd5ace92ca98736c344111ead5032b7991f292e71ac64c02ac2928ddc3b6325",
     "methodsSchemaSha256": "a7c2939121db2e948a6b5f1f0d3ed0df58de8930108845a789e95b33944c6060"
   },
