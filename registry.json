@@ -34,7 +34,7 @@
           "postInstallAuth": true
         }
       },
-      "contentSha256": "23018847a4a3b49ee84750ea81b592423098f46c6b9c2c4113b252d45cadd448",
+      "contentSha256": "80fb40e4c4401fd10f6898b0a463a98f77eadd92d132f8116bacb5a25fc87c96",
       "maxAppVersion": null
     },
     {
@@ -549,8 +549,8 @@
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "839a0a0c740153033537cc6629c80b93e90b49ee",
-    "sharedSha256": "ab80306e195882598dac4cfd3f1c1b38e1011123759053acf127ad94bf6d10e1",
+    "commit": "994a7b9dfddcc19290e5b1b591572dfa757dae1d",
+    "sharedSha256": "0891278f030fe2c9c163101c4ef729afc81c81eea9f1815eb9e0038d45f956ec",
     "schemaSha256": "8cd5ace92ca98736c344111ead5032b7991f292e71ac64c02ac2928ddc3b6325",
     "methodsSchemaSha256": "a7c2939121db2e948a6b5f1f0d3ed0df58de8930108845a789e95b33944c6060"
   },
