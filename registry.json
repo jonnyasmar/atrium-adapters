@@ -50,7 +50,7 @@
         "windows"
       ],
       "official": true,
-      "version": "1.24.4",
+      "version": "1.25.0",
       "minAppVersion": "0.402.0",
       "models": [
         "fable",
