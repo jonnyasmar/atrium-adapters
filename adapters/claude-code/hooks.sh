@@ -199,16 +199,27 @@ build_all_hooks() {
     hooks="$(jq --argjson ctx "$ctx_entry" '.SessionStart += $ctx' <<< "$hooks")"
   done
 
-  local notebook_cmd notebook_entry
-  if [ -n "$WINDOWS_HOOK" ]; then
-    notebook_cmd="$WINDOWS_HOOK notebook"
-  else
-    notebook_cmd="$(printf '%s; %s; [ -n "${ATRIUM:-}" ] && "${ATRIUM_CLI_PATH:-atrium}" memory notebook --context 2>/dev/null || true' \
-      "$ATRIUM_HOOK_MARKER_PREFIX" "$CURSOR_GUARD")"
-  fi
-  notebook_entry="$(jq -n --arg cmd "$notebook_cmd" --arg matcher "$CONTEXT_SESSION_MATCHER" \
-    '[{matcher: $matcher, hooks: [{type: "command", command: $cmd, timeout: 5}]}]')"
-  hooks="$(jq --argjson s "$notebook_entry" '.SessionStart += $s' <<< "$hooks")"
+  # An agent's notebook, in three hooks because Claude Code cuts each one's
+  # output at 10,000 characters: atrium fills them in order, so a notebook that
+  # fits in the first leaves the others empty. An older CLI refuses `--part`
+  # with status 2: the first hook then asks the old way, and the others print
+  # nothing. Any other failure prints nothing, or the first could repeat what
+  # the others print. A resumed conversation still holds what its start got.
+  local notebook_part notebook_cmd notebook_else notebook_entry
+  for notebook_part in 1 2 3; do
+    notebook_else=true
+    [ "$notebook_part" != 1 ] \
+      || notebook_else='{ [ $? != 2 ] || "${ATRIUM_CLI_PATH:-atrium}" memory notebook --context 2>/dev/null; } || true'
+    if [ -n "$WINDOWS_HOOK" ]; then
+      notebook_cmd="$WINDOWS_HOOK notebook $notebook_part"
+    else
+      notebook_cmd="$(printf '%s; %s; [ -n "${ATRIUM:-}" ] || exit 0; "${ATRIUM_CLI_PATH:-atrium}" memory notebook --context --part %s --of 3 2>/dev/null || %s' \
+        "$ATRIUM_HOOK_MARKER_PREFIX" "$CURSOR_GUARD" "$notebook_part" "$notebook_else")"
+    fi
+    notebook_entry="$(jq -n --arg cmd "$notebook_cmd" --arg matcher "startup|compact|clear" \
+      '[{matcher: $matcher, hooks: [{type: "command", command: $cmd, timeout: 5}]}]')"
+    hooks="$(jq --argjson s "$notebook_entry" '.SessionStart += $s' <<< "$hooks")"
+  done
 
   # `+name@scope` sigil auto-resolve: appended to UserPromptSubmit so the
   # CLI scans the prompt for sigils, resolves bodies via the registry,

@@ -406,11 +406,25 @@ Any agent or script can find a director and work with it by its name, slug or sh
 - `hq assign` makes a card for the director and tells its main chat about it; the director does it or delegates it, and reports on the card. It prints the card and whether the message got there.
 - Messages a director sends are signed with its name, and in its own chat another agent's message shows as one line with the sender's head.
 
+**Voices for other directors.** You set only your own voice (`atrium hq voice pick`). When the owner asks you to give others one ("give them all British voices", or a list), propose them all at once from the chat they asked in:
+
+```bash
+"$ATRIUM_CLI_PATH" hq voice propose --everyone --accent british   # each gets a different one
+"$ATRIUM_CLI_PATH" hq voice propose ada bram=gbm2 --woman         # some, one of them by name
+```
+
+They get one card with every name, its voice and the one it has now, and say yes or no to the list. It waits ten minutes. You hear their answer in this chat, with anybody left out and why. Don't propose voices they didn't ask for, and don't ask each director to pick its own instead.
+
 ## Memory and sessions
 
 ```bash
 "$ATRIUM_CLI_PATH" memory remember "<fact>" --pin    # loads every session; leave off --pin for the rest
+"$ATRIUM_CLI_PATH" memory remember "<fact>" --pin --topic rules    # or promises, or a word of your own
 "$ATRIUM_CLI_PATH" memory remember "Tonight's plan" --pin --until 12h
+"$ATRIUM_CLI_PATH" memory pin <id> --topic boat       # file a pin under another topic
+"$ATRIUM_CLI_PATH" memory notebook --topic boat       # every pin of a topic, in full (a,b for two)
+"$ATRIUM_CLI_PATH" memory notebook --changes          # what happened to your pins, each with a number
+"$ATRIUM_CLI_PATH" memory notebook --undo <number>    # undo a pin's latest change
 "$ATRIUM_CLI_PATH" memory pin <id> --until 2026-12-31  # local end of day
 "$ATRIUM_CLI_PATH" memory pin <id> --clear-until      # keep pinned indefinitely
 "$ATRIUM_CLI_PATH" memory notebook --reviewed        # explicitly record your review
@@ -433,10 +447,31 @@ Pin end dates accept YYYY-MM-DD (end of that day on the target machine) or a
 positive duration such as 12h, 2d or 1w. Expired pins become ordinary searchable
 facts, never deleted. `memory pin <id>` re-pins a fact; without expiry flags an
 existing pin keeps its end date. Use `--clear-until` to remove that date.
-Notebook review notices appear when pins only fit as stubs or are omitted,
-when pins have expired since the last review, or when a nonempty notebook was
-never reviewed or was reviewed more than seven days ago. Review even when
-nothing needs changing, then run `memory notebook --reviewed`. Directors also
+
+Every pin has one topic. `rules` (the owner's standing rules) and `promises`
+(what you said you'd do) are in front of you in full at every session start; any
+other topic is one line with its count and the command that opens it. A pin
+saved without a topic is filed by its words, and the answer says where it went:
+correct it with `memory pin <id> --topic <word>`. If rules and promises outgrow
+their space, the oldest show only their first words, and past that a count:
+shorten yours then, before other work. A new pin is saved all the same, also when
+another says almost the same: its answer lists the close and the nearest pins,
+to merge, replace or file. Your notebook comes with a new chat, after `/clear`
+and after a compaction; a resumed chat still holds it. An atrium whose
+`memory pin --help` has no `--topic` still loads the newest pins instead.
+
+`--undo` works on a pin's newest change, while nothing has happened to it since;
+otherwise it changes nothing and names the command that does it by hand.
+
+Pins the owner wrote are the owner's. Don't merge or shorten them; changing one
+in any way, an undo included, needs `--owner-asked`, only when the owner told you
+to. They never keep your notebook from being reviewed.
+
+Notebook review notices appear when rules and promises of yours don't fit in
+full, when pins have expired since the last review, or when a nonempty notebook was never
+reviewed or was reviewed more than seven days ago. Review even when nothing
+needs changing, then run `memory notebook --reviewed`; it's refused while rules
+and promises of yours don't fit. Directors also
 receive at most one reminder per day. These commands use the normal `--location`
 routing. Keep pins to one or two lines and put details in an unpinned fact named
 by the pin (`memory show <id>`).

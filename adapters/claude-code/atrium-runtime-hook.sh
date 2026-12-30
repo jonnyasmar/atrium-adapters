@@ -71,7 +71,8 @@ case "${1:-}" in
   notebook)
     [ -z "${CURSOR_INVOKED_AS:-}" ] || exit 0
     [ -n "${ATRIUM:-}" ] || exit 0
-    "$CLI" memory notebook --context 2>/dev/null
+    "$CLI" memory notebook --context --part "${2:-1}" --of 3 2>/dev/null \
+      || { [ $? != 2 ] || [ "${2:-1}" != 1 ] || "$CLI" memory notebook --context 2>/dev/null; }
     exit 0
     ;;
   sigils)

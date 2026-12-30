@@ -12,7 +12,7 @@
       "id": "atrium-skill",
       "remotePath": "skills/atrium/SKILL.md",
       "target": "adapter-skill",
-      "sha256": "559145eca89503da2a20fd98418d2d8e7f1683c8b6ef3e342d9a47d888181d84"
+      "sha256": "e94fd6230c3aaa059cf1fc72d27c0d3c609aae5f1afe437d405f8dcde4632a6d"
     },
     {
       "id": "atrium-skill-session-worktree-move",
@@ -82,7 +82,7 @@
       "remotePath": "skills/atrium/references/hq.md",
       "target": "adapter-skill-reference",
       "destName": "hq.md",
-      "sha256": "735980ad56afa40896107b179434e625ae57a642638fec7b7108d2c86349decc"
+      "sha256": "82aad61e9b78fb2d22eef678c0037a772a43bc04f0f7c0d6a5dd9a6fbfdd3225"
     },
     {
       "id": "atrium-skill-dashboard-design",
@@ -125,11 +125,18 @@
       "target": "adapter-skill-reference",
       "destName": "usage.md",
       "sha256": "546352e67a6b1d6d94bfd7e407ef2a6bc7217d58a7f5ae7905ca6756e3daa9e5"
+    },
+    {
+      "id": "atrium-skill-sign-on-phone",
+      "remotePath": "skills/atrium/references/sign-on-phone.md",
+      "target": "adapter-skill-reference",
+      "destName": "sign-on-phone.md",
+      "sha256": "645d430156d9cea4bdd0f0ac5f97b4f13cd26647c6a06854baff038788748568"
     }
   ],
   "source": {
     "repository": "jonnyasmar/atrium-adapters",
-    "commit": "994a7b9dfddcc19290e5b1b591572dfa757dae1d",
-    "generation": 149
+    "commit": "9e57561ca7ba3dfef74aba78f7d51db37937c926",
+    "generation": 150
   }
 }
